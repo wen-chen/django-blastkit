@@ -8,7 +8,8 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Change this for any server reachable by others: python -c "import secrets; print(secrets.token_urlsafe(50))"
+# Set DJANGO_SECRET_KEY on any server reachable by others. Generate one with:
+#   python -c "import secrets; print(secrets.token_urlsafe(50))"
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "change-me-example-only")
 DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
 ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")

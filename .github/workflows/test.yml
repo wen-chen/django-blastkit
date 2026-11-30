@@ -1,0 +1,103 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  BLAST_VERSION: "2.17.0"
+  BLAST_MD5: "bdec166721de3b55f90a3badc83538e8"
+  UV_LINK_MODE: copy
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uvx ruff check src tests example noxfile.py
+      - run: uvx ruff format --check src tests example noxfile.py
+
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+        django: ["5.2", "6.0", "6.1"]
+        exclude:
+          - { python: "3.10", django: "6.0" }
+          - { python: "3.10", django: "6.1" }
+          - { python: "3.11", django: "6.0" }
+          - { python: "3.11", django: "6.1" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Cache BLAST+
+        id: blast-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/blast
+          key: blast-${{ env.BLAST_VERSION }}-x64-linux
+      - name: Download BLAST+
+        if: steps.blast-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/blast && cd ~/blast
+          name="ncbi-blast-${BLAST_VERSION}+-x64-linux.tar.gz"
+          curl -sSfLO "https://ftp.ncbi.nlm.nih.gov/blast/executables/blast+/${BLAST_VERSION}/${name}"
+          echo "${BLAST_MD5}  ${name}" | md5sum -c -
+          tar -xzf "${name}" && rm "${name}"
+      - name: Run tests
+        run: |
+          export BLASTKIT_TEST_BLAST_BIN_DIR="$HOME/blast/ncbi-blast-${BLAST_VERSION}+/bin"
+          uv run --isolated --python ${{ matrix.python }} --with "django~=${{ matrix.django }}.0" \
+            pytest --cov --cov-report=term
+      - name: Fail if BLAST+ tests were skipped
+        run: |
+          export BLASTKIT_TEST_BLAST_BIN_DIR="$HOME/blast/ncbi-blast-${BLAST_VERSION}+/bin"
+          uv run --isolated --python ${{ matrix.python }} --with "django~=${{ matrix.django }}.0" \
+            pytest -m blast -q -rs | tee blast.log
+          ! grep -q "SKIPPED" blast.log
+
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: blastkit
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.14"
+      - name: Cache BLAST+
+        id: blast-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/blast
+          key: blast-${{ env.BLAST_VERSION }}-x64-linux
+      - name: Download BLAST+
+        if: steps.blast-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/blast && cd ~/blast
+          name="ncbi-blast-${BLAST_VERSION}+-x64-linux.tar.gz"
+          curl -sSfLO "https://ftp.ncbi.nlm.nih.gov/blast/executables/blast+/${BLAST_VERSION}/${name}"
+          echo "${BLAST_MD5}  ${name}" | md5sum -c -
+          tar -xzf "${name}" && rm "${name}"
+      - name: Run tests on PostgreSQL
+        env:
+          BLASTKIT_TEST_POSTGRES: "1"
+        run: |
+          export BLASTKIT_TEST_BLAST_BIN_DIR="$HOME/blast/ncbi-blast-${BLAST_VERSION}+/bin"
+          uv run --isolated --python 3.14 --with "django~=6.1.0" --with "psycopg[binary]" pytest -q
