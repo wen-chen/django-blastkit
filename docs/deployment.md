@@ -1,0 +1,106 @@
+# Deployment
+
+This page assumes a Linux server running your Django site with gunicorn and systemd. The
+same ideas apply to other setups.
+
+## 1. Job backend
+
+Use the `worker` backend (the default) in production. Searches are stored as jobs in your
+database and run by a separate process, so they are not limited by the web server's
+request timeout and results keep a stable URL.
+
+```python
+BLASTKIT = {
+    # ...
+    "JOB_BACKEND": "worker",
+    "TIMEOUT": 600,
+    "THREADS": 2,
+}
+```
+
+## 2. Static files
+
+blastkit ships CSS and JavaScript. Make sure `STATIC_ROOT` is set and run:
+
+```bash
+python manage.py collectstatic --noinput
+```
+
+Run it again after every blastkit upgrade.
+
+## 3. Worker service
+
+Create `/etc/systemd/system/mysite-blastkit.service`:
+
+```ini
+[Unit]
+Description=BLAST worker for mysite (django-blastkit)
+After=network.target
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/srv/mysite
+EnvironmentFile=-/srv/mysite/.env
+ExecStart=/srv/mysite/.venv/bin/python manage.py blastkit_worker
+KillSignal=SIGTERM
+KillMode=mixed
+TimeoutStopSec=660
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now mysite-blastkit
+journalctl -u mysite-blastkit -f
+```
+
+- `KillMode=mixed` sends SIGTERM only to the worker, which then finishes the current
+  search before exiting. With systemd's default, the running BLAST process would be
+  killed too and the search would fail.
+- `TimeoutStopSec` should be longer than `BLASTKIT["TIMEOUT"]`.
+- The user running the worker must be able to read the BLAST databases and write to
+  `JOB_DIR`; the web server user must be able to read `JOB_DIR`.
+
+Each worker runs one search at a time. To run several searches in parallel, start more
+workers, for example with a template unit `mysite-blastkit@.service` and
+`systemctl enable --now mysite-blastkit@{1..3}`.
+
+If a worker is stopped abruptly while a search is running, the next worker that starts
+marks that search as failed ("interrupted").
+
+## 4. Cleaning up old results
+
+Delete jobs older than `RESULT_RETENTION_DAYS` once a day, with cron:
+
+```cron
+0 4 * * * cd /srv/mysite && .venv/bin/python manage.py blastkit_cleanup
+```
+
+`blastkit_cleanup --dry-run -v 2` lists what would be deleted.
+
+## 5. Checking the setup
+
+```bash
+python manage.py check --deploy
+python manage.py blastkit_checkdb /path/to/blastdb/name
+```
+
+Failed searches appear in the Django admin under "BLAST jobs", with the full command and
+BLAST+ error output.
+
+## Updating a database
+
+Rebuild the database with `makeblastdb` under the same path. Existing results stay
+viewable; downloads in TSV, XML or text format of searches made before the rebuild are no
+longer possible (blastkit detects that the files changed) and users are asked to run the
+search again. The JSON download always works.
+
+## Privacy note
+
+blastkit sets `BLAST_USAGE_REPORT=false` for every BLAST+ process, so BLAST+ does not send
+usage reports to NCBI.
