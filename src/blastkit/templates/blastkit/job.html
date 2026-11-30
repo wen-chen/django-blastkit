@@ -1,0 +1,30 @@
+{% load i18n blastkit %}{% url "blastkit:search" as search_url %}
+<div class="bk bk-job" data-bk-job data-status="{{ job.status }}" data-status-url="{% url 'blastkit:job_status' job.pk %}">
+  <h1 class="h3 mb-3">{% translate "BLAST search" %}</h1>
+  {% if job.status == "failed" %}
+  <div class="alert alert-danger" role="alert">
+    <h2 class="h5 alert-heading">{% translate "The search failed" %}</h2>
+    <p class="mb-0">{{ job.error_message }}</p>
+  </div>
+  {% else %}
+  <div class="alert alert-info d-flex align-items-center gap-3" role="status">
+    <div class="spinner-border spinner-border-sm flex-shrink-0" aria-hidden="true"></div>
+    <div>
+      <div class="fw-semibold" data-bk-status-text>
+        {% if job.status == "running" %}{% translate "Running…" %}{% else %}{% translate "Waiting in the queue…" %}{% endif %}
+      </div>
+      <div class="small">
+        {% translate "This page updates automatically. You can also bookmark it and come back later." %}
+        <span data-bk-elapsed>{% if job.waited %}({{ job.waited|bk_seconds }}){% endif %}</span>
+      </div>
+    </div>
+  </div>
+  <noscript><p>{% translate "Reload this page to check whether the search has finished." %}</p></noscript>
+  {% endif %}
+  <ul class="list-inline small bk-summary mb-3">
+    <li class="list-inline-item"><span class="text-body-secondary">{% translate "Database" %}:</span> {{ database }}</li>
+    {% for label, value in parameters %}<li class="list-inline-item"><span class="text-body-secondary">{{ label }}:</span> {{ value }}</li>{% endfor %}
+    <li class="list-inline-item"><span class="text-body-secondary">{% translate "Queries" %}:</span> {{ job.query_count }} ({{ job.query_length }} {% translate "letters" %})</li>
+  </ul>
+  <a class="btn btn-outline-primary" href="{{ search_url }}">{% translate "New search" %}</a>
+</div>

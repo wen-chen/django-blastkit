@@ -1,0 +1,46 @@
+{% load i18n blastkit %}
+<div class="bk bk-result">
+  <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+    <h1 class="h3 mb-0">{% translate "BLAST results" %}</h1>
+    <div class="d-flex gap-2 flex-wrap">
+      {% include "blastkit/includes/download_menu.html" %}
+      <a class="btn btn-sm btn-outline-primary" href="{% url 'blastkit:search' %}">{% translate "New search" %}</a>
+    </div>
+  </div>
+
+  <ul class="list-inline small bk-summary mb-3">
+    <li class="list-inline-item"><span class="text-body-secondary">{% translate "Database" %}:</span> {{ database }}</li>
+    {% for label, value in parameters %}<li class="list-inline-item"><span class="text-body-secondary">{{ label }}:</span> {{ value }}</li>{% endfor %}
+    <li class="list-inline-item"><span class="text-body-secondary">{% translate "BLAST+" %}:</span> {{ job.blast_version|default:"–" }}</li>
+    <li class="list-inline-item"><span class="text-body-secondary">{% translate "Run time" %}:</span> {{ job.elapsed|bk_seconds }}</li>
+    <li class="list-inline-item"><span class="text-body-secondary">{% translate "Results kept until" %}:</span> {{ job.expires_at|date:"Y-m-d" }}</li>
+  </ul>
+
+  {% if job.renamed_queries %}
+  <div class="alert alert-secondary small" role="note">
+    {% translate "Some query IDs were used more than once and have been renamed:" %}
+    {% for old, new in job.renamed_queries %}<code>{{ old }}</code> → <code>{{ new }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}
+  </div>
+  {% endif %}
+
+  {% if report.queries|length > 1 %}{% include "blastkit/includes/query_nav.html" %}{% endif %}
+
+  {% for query in report.queries %}
+  <section class="bk-query mb-5" id="{{ query.anchor }}">
+    <h2 class="h5 border-bottom pb-2">
+      <span class="font-monospace">{{ query.id }}</span>
+      {% if query.description %}<small class="text-body-secondary fw-normal">{{ query.description }}</small>{% endif %}
+      <small class="text-body-secondary fw-normal">({{ query.length }} {% if job.query_type == "protein" %}aa{% else %}bp{% endif %})</small>
+    </h2>
+    {% if query.hits %}
+      {% include "blastkit/includes/hit_table.html" %}
+      {% include "blastkit/includes/alignment.html" %}
+    {% else %}
+      <div class="alert alert-light border" role="status">
+        <strong>{% translate "No hits found." %}</strong>
+        {% translate "Try a less strict e-value, a more sensitive setting, or another database." %}
+      </div>
+    {% endif %}
+  </section>
+  {% endfor %}
+</div>

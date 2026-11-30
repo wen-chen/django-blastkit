@@ -1,0 +1,72 @@
+/* django-blastkit styles. Class names start with "bk" to avoid clashes with host sites. */
+
+.bk .bk-sequence {
+  font-size: 0.875rem;
+  min-height: 10rem;
+}
+
+.bk .bk-detected:empty {
+  display: none;
+}
+
+.bk .bk-advanced > summary {
+  cursor: pointer;
+  user-select: none;
+}
+
+.bk .bk-hits .bk-description {
+  max-width: 28rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bk .bk-alignment {
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.bk .bk-hit {
+  scroll-margin-top: 1rem;
+}
+
+.bk .bk-downloads {
+  position: relative;
+}
+
+.bk .bk-downloads > summary {
+  list-style: none;
+}
+
+.bk .bk-downloads > summary::-webkit-details-marker {
+  display: none;
+}
+
+.bk .bk-downloads-menu {
+  position: absolute;
+  right: 0;
+  z-index: 10;
+  min-width: 12rem;
+  margin-top: 0.25rem;
+  padding: 0.25rem 0;
+}
+
+.bk .bk-downloads-menu a {
+  text-decoration: none;
+}
+
+.bk .bk-downloads-menu a:hover {
+  background: var(--bs-tertiary-bg, #f1f3f5);
+}
+
+.bk [hidden] {
+  display: none !important;
+}
+
+@media (max-width: 575.98px) {
+  .bk .bk-hits .bk-description {
+    max-width: 10rem;
+  }
+}

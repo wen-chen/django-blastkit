@@ -12,3 +12,4 @@ htmlcov/
 blastkit_jobs/
 example/db.sqlite3
 example/blastdb/
+example/staticfiles/

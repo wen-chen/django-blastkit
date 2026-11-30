@@ -1,0 +1,12 @@
+{% load i18n %}
+<nav class="bk-query-nav mb-4" aria-label="{% translate 'Queries' %}">
+  <h2 class="h6">{% translate "Queries" %}</h2>
+  <ol class="list-unstyled d-flex flex-wrap gap-2 mb-0">
+    {% for query in report.queries %}
+    <li><a class="btn btn-sm {% if query.hits %}btn-outline-primary{% else %}btn-outline-secondary{% endif %}" href="#{{ query.anchor }}">
+      <span class="font-monospace">{{ query.id }}</span>
+      <span class="badge text-bg-light">{{ query.hits|length }}</span>
+    </a></li>
+    {% endfor %}
+  </ol>
+</nav>

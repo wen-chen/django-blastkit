@@ -1,0 +1,7 @@
+{% load i18n %}
+<div class="bk bk-message">
+  <h1 class="h3 mb-3">{{ title }}</h1>
+  <div class="alert alert-warning" role="alert">{{ message }}</div>
+  {% if job %}<a class="btn btn-outline-primary" href="{% url 'blastkit:job' job.pk %}">{% translate "Back to the results" %}</a>{% endif %}
+  <a class="btn btn-outline-secondary" href="{% url 'blastkit:search' %}">{% translate "New search" %}</a>
+</div>

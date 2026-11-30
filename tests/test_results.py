@@ -197,3 +197,19 @@ class TestHsp:
 )
 def test_resolve_hit_id(raw, title, expected):
     assert resolve_hit_id(raw, title) == expected
+
+
+def test_alignment_text():
+    hsp = make_hsp(
+        qseq="ACGTA", hseq="ACGAA", midline="||| |", query_from=8, query_to=12,
+        hit_from=105, hit_to=101, align_len=5, hit_strand="Minus", query_strand="Plus",
+    )  # fmt: skip
+    assert hsp.alignment_text(width=3) == (
+        "Query  8    ACG  10\n"
+        "            |||\n"
+        "Sbjct  105  ACG  103\n"
+        "\n"
+        "Query  11   TA  12\n"
+        "             |\n"
+        "Sbjct  102  AA  101"
+    )

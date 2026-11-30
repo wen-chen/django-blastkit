@@ -1,0 +1,15 @@
+{% load blastkit i18n %}<!doctype html>
+{% get_current_language as LANGUAGE_CODE %}
+<html lang="{{ LANGUAGE_CODE|default:'en' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% translate "BLAST search" %}{% endblock %}</title>
+  {% blastkit_assets %}
+</head>
+<body>
+  <main class="container py-4">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

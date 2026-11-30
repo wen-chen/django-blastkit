@@ -1,0 +1,27 @@
+{% load i18n blastkit %}
+<h3 class="h6 mt-4">{% translate "Alignments" %}</h3>
+{% for hit in query.hits %}
+<article class="bk-hit border rounded p-3 mb-3" id="{{ query.anchor }}-hit-{{ hit.num }}">
+  <h4 class="h6 mb-1">
+    <span class="text-body-secondary">{{ hit.num }}.</span>
+    <span class="font-monospace">{% if hit.url %}<a href="{{ hit.url }}" target="_blank" rel="noopener">{{ hit.id }}</a>{% else %}{{ hit.id }}{% endif %}</span>
+    {% if hit.description %}<span class="fw-normal">{{ hit.description }}</span>{% endif %}
+  </h4>
+  <div class="small text-body-secondary mb-2">{% translate "Length" %}: {{ hit.length }}</div>
+  {% for hsp in hit.hsps %}
+  <div class="bk-hsp{% if not forloop.first %} mt-3 pt-3 border-top{% endif %}">
+    <ul class="list-inline small mb-2">
+      <li class="list-inline-item">{% translate "Score" %}: {{ hsp.bit_score|floatformat:1 }} {% translate "bits" %} ({{ hsp.score|floatformat:0 }})</li>
+      <li class="list-inline-item">{% translate "E-value" %}: {{ hsp.evalue|bk_evalue }}</li>
+      <li class="list-inline-item">{% translate "Identities" %}: {{ hsp.identity }}/{{ hsp.align_len }} ({{ hsp.identity_percent|bk_percent:0 }})</li>
+      {% if hsp.positive is not None %}<li class="list-inline-item">{% translate "Positives" %}: {{ hsp.positive }}/{{ hsp.align_len }} ({{ hsp.positive_percent|bk_percent:0 }})</li>{% endif %}
+      <li class="list-inline-item">{% translate "Gaps" %}: {{ hsp.gaps }}/{{ hsp.align_len }} ({{ hsp.gaps_percent|bk_percent:0 }})</li>
+      {% if hsp.strand %}<li class="list-inline-item">{% translate "Strand" %}: {{ hsp.strand }}</li>{% endif %}
+      {% if hsp.frame %}<li class="list-inline-item">{% translate "Frame" %}: {{ hsp.frame }}</li>{% endif %}
+    </ul>
+    <pre class="bk-alignment mb-0">{{ hsp.alignment_text }}</pre>
+  </div>
+  {% endfor %}
+  <a class="small" href="#{{ query.anchor }}">{% translate "Back to the hit table" %}</a>
+</article>
+{% endfor %}

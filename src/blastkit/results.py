@@ -155,6 +155,19 @@ class Hsp:
             h_pos = h_end + h_dir if h_count else h_pos
         return blocks
 
+    def alignment_text(self, width: int = 60) -> str:
+        """The alignment as plain text: Query / midline / Sbjct lines with coordinates."""
+        blocks = self.blocks(width)
+        numbers = [str(n) for b in blocks for n in (b.query_start, b.hit_start)]
+        pad = max((len(n) for n in numbers), default=1)
+        lines: list[str] = []
+        for block in blocks:
+            lines.append(f"Query  {block.query_start:<{pad}}  {block.query}  {block.query_end}")
+            lines.append(f"       {'':<{pad}}  {block.midline}")
+            lines.append(f"Sbjct  {block.hit_start:<{pad}}  {block.hit}  {block.hit_end}")
+            lines.append("")
+        return "\n".join(lines).rstrip("\n")
+
 
 @dataclass
 class Hit:

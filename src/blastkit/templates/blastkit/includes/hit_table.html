@@ -1,0 +1,31 @@
+{% load i18n blastkit %}
+<div class="table-responsive">
+  <table class="table table-sm table-hover align-middle bk-hits">
+    <thead>
+      <tr>
+        <th scope="col">#</th>
+        <th scope="col">{% translate "ID" %}</th>
+        <th scope="col">{% translate "Description" %}</th>
+        <th scope="col" class="text-end">{% translate "Score" %}</th>
+        <th scope="col" class="text-end">{% translate "E-value" %}</th>
+        <th scope="col" class="text-end">{% translate "Identity" %}</th>
+        <th scope="col" class="text-end">{% translate "Query cover" %}</th>
+        <th scope="col" class="text-end">{% translate "Length" %}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for hit in query.hits %}
+      <tr>
+        <td><a href="#{{ query.anchor }}-hit-{{ hit.num }}">{{ hit.num }}</a></td>
+        <td class="font-monospace text-nowrap">{% if hit.url %}<a href="{{ hit.url }}" target="_blank" rel="noopener">{{ hit.id }}</a>{% else %}{{ hit.id }}{% endif %}</td>
+        <td class="bk-description" title="{{ hit.description }}">{{ hit.description }}</td>
+        <td class="text-end">{{ hit.bit_score|floatformat:1 }}</td>
+        <td class="text-end text-nowrap">{{ hit.evalue|bk_evalue }}</td>
+        <td class="text-end">{{ hit.identity_percent|bk_percent }}</td>
+        <td class="text-end">{{ hit|bk_query_cover:query|bk_percent:0 }}</td>
+        <td class="text-end">{{ hit.length }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
