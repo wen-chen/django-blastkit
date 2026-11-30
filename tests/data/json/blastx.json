@@ -1,0 +1,267 @@
+{
+"BlastOutput2": [
+{
+    "report": {
+      "program": "blastx",
+      "version": "BLASTX 2.17.0+",
+      "reference": "Stephen F. Altschul, Thomas L. Madden, Alejandro A. Sch&auml;ffer, Jinghui Zhang, Zheng Zhang, Webb Miller, and David J. Lipman (1997), \"Gapped BLAST and PSI-BLAST: a new generation of protein database search programs\", Nucleic Acids Res. 25:3389-3402.",
+      "search_target": {
+        "db": "prot"
+      },
+      "params": {
+        "matrix": "BLOSUM62",
+        "expect": 0.001,
+        "gap_open": 11,
+        "gap_extend": 1,
+        "filter": "L;",
+        "cbs": 2,
+        "query_gencode": 1
+      },
+      "results": {
+        "search": {
+          "query_id": "Query_1",
+          "query_title": "q_exact exact fragment of seq03",
+          "query_len": 300,
+          "query_masking": [
+            {
+              "from": 246,
+              "to": 282
+            },
+            {
+              "from": 116,
+              "to": 179
+            }
+          ],
+          "hits": [
+            {
+              "num": 1,
+              "description": [
+                {
+                  "id": "seq03_p",
+                  "accession": "seq03_p",
+                  "title": "synthetic protein seq03"
+                }
+              ],
+              "len": 245,
+              "hsps": [
+                {
+                  "num": 1,
+                  "bit_score": 171.785,
+                  "score": 434,
+                  "evalue": 1.34009e-58,
+                  "identity": 100,
+                  "positive": 100,
+                  "query_from": 1,
+                  "query_to": 300,
+                  "query_frame": 1,
+                  "hit_from": 11,
+                  "hit_to": 110,
+                  "align_len": 100,
+                  "gaps": 0,
+                  "qseq": "MYLILSPALPIGRQRFYRDRCCTKVCQLHMVVTRKPKTSPVRFACHQGARYARVQGVVAPVRLRYPRREVASRLMTVVTQTCrprrllyymllrpSTSHS",
+                  "hseq": "MYLILSPALPIGRQRFYRDRCCTKVCQLHMVVTRKPKTSPVRFACHQGARYARVQGVVAPVRLRYPRREVASRLMTVVTQTCRPRRLLYYMLLRPSTSHS",
+                  "midline": "MYLILSPALPIGRQRFYRDRCCTKVCQLHMVVTRKPKTSPVRFACHQGARYARVQGVVAPVRLRYPRREVASRLMTVVTQTCRPRRLLYYMLLRPSTSHS"
+                }
+              ]
+            }
+          ],
+          "stat": {
+            "db_num": 30,
+            "db_len": 8818,
+            "hsp_len": 40,
+            "eff_space": 457080,
+            "kappa": 0.041,
+            "lambda": 0.267,
+            "entropy": 0.14
+          }
+        }
+      }
+    }
+  }
+,
+{
+    "report": {
+      "program": "blastx",
+      "version": "BLASTX 2.17.0+",
+      "reference": "Stephen F. Altschul, Thomas L. Madden, Alejandro A. Sch&auml;ffer, Jinghui Zhang, Zheng Zhang, Webb Miller, and David J. Lipman (1997), \"Gapped BLAST and PSI-BLAST: a new generation of protein database search programs\", Nucleic Acids Res. 25:3389-3402.",
+      "search_target": {
+        "db": "prot"
+      },
+      "params": {
+        "matrix": "BLOSUM62",
+        "expect": 0.001,
+        "gap_open": 11,
+        "gap_extend": 1,
+        "filter": "L;",
+        "cbs": 2,
+        "query_gencode": 1
+      },
+      "results": {
+        "search": {
+          "query_id": "Query_2",
+          "query_title": "q_mut fragment of seq07 with 5% mutations",
+          "query_len": 400,
+          "query_masking": [
+          ],
+          "hits": [
+            {
+              "num": 1,
+              "description": [
+                {
+                  "id": "seq07_p",
+                  "accession": "seq07_p",
+                  "title": "synthetic protein seq07"
+                }
+              ],
+              "len": 178,
+              "hsps": [
+                {
+                  "num": 1,
+                  "bit_score": 235.728,
+                  "score": 600,
+                  "evalue": 3.92472e-84,
+                  "identity": 115,
+                  "positive": 123,
+                  "query_from": 1,
+                  "query_to": 399,
+                  "query_frame": 1,
+                  "hit_from": 21,
+                  "hit_to": 153,
+                  "align_len": 133,
+                  "gaps": 0,
+                  "qseq": "IRAARNWRSSGLFTKSMGGPNGVKPSNDRPLIQVRKCLWLGHRTPGYKV*VSYVNTIATRNNFLRASRSSLRSYIEAVILILGSSWNQSPGPNSMAITSGAILLETGILLRQHPRSYSHIYKVNPRWSMLGKV",
+                  "hseq": "IRAARNWRSTGLFTKSMGGPNGVKPCNVPPLIQVRKCLWLGHRTPGYKLCVSYVNTIAARNNLLRAARSSSRSYIEAVILIIGSSWNQSPGPNSMAITWGAVVLETGSLLRQRPRSYSHVYKVNPRWSLLGKV",
+                  "midline": "IRAARNWRS+GLFTKSMGGPNGVKP N  PLIQVRKCLWLGHRTPGYK+ VSYVNTIA RNN LRA+RSS RSYIEAVILI+GSSWNQSPGPNSMAIT GA++LETG LLRQ PRSYSH+YKVNPRWS+LGKV"
+                }
+              ]
+            }
+          ],
+          "stat": {
+            "db_num": 30,
+            "db_len": 8818,
+            "hsp_len": 40,
+            "eff_space": 457080,
+            "kappa": 0.041,
+            "lambda": 0.267,
+            "entropy": 0.14
+          }
+        }
+      }
+    }
+  }
+,
+{
+    "report": {
+      "program": "blastx",
+      "version": "BLASTX 2.17.0+",
+      "reference": "Stephen F. Altschul, Thomas L. Madden, Alejandro A. Sch&auml;ffer, Jinghui Zhang, Zheng Zhang, Webb Miller, and David J. Lipman (1997), \"Gapped BLAST and PSI-BLAST: a new generation of protein database search programs\", Nucleic Acids Res. 25:3389-3402.",
+      "search_target": {
+        "db": "prot"
+      },
+      "params": {
+        "matrix": "BLOSUM62",
+        "expect": 0.001,
+        "gap_open": 11,
+        "gap_extend": 1,
+        "filter": "L;",
+        "cbs": 2,
+        "query_gencode": 1
+      },
+      "results": {
+        "search": {
+          "query_id": "Query_3",
+          "query_title": "q_rc reverse complement of seq12",
+          "query_len": 300,
+          "query_masking": [
+            {
+              "from": 253,
+              "to": 280
+            }
+          ],
+          "hits": [
+            {
+              "num": 1,
+              "description": [
+                {
+                  "id": "seq12_p",
+                  "accession": "seq12_p",
+                  "title": "synthetic protein seq12"
+                }
+              ],
+              "len": 364,
+              "hsps": [
+                {
+                  "num": 1,
+                  "bit_score": 179.104,
+                  "score": 453,
+                  "evalue": 5.62619e-60,
+                  "identity": 84,
+                  "positive": 84,
+                  "query_from": 1,
+                  "query_to": 252,
+                  "query_frame": -1,
+                  "hit_from": 17,
+                  "hit_to": 100,
+                  "align_len": 84,
+                  "gaps": 0,
+                  "qseq": "SETKAERLPDSTLLVFPCCIALPCCDRQEPGKSFARPVPCSQERYRGAGFSTRSIWPLNRVVMNEPCAIDPPAYVGYRGTVGGI",
+                  "hseq": "SETKAERLPDSTLLVFPCCIALPCCDRQEPGKSFARPVPCSQERYRGAGFSTRSIWPLNRVVMNEPCAIDPPAYVGYRGTVGGI",
+                  "midline": "SETKAERLPDSTLLVFPCCIALPCCDRQEPGKSFARPVPCSQERYRGAGFSTRSIWPLNRVVMNEPCAIDPPAYVGYRGTVGGI"
+                }
+              ]
+            }
+          ],
+          "stat": {
+            "db_num": 30,
+            "db_len": 8818,
+            "hsp_len": 40,
+            "eff_space": 457080,
+            "kappa": 0.041,
+            "lambda": 0.267,
+            "entropy": 0.14
+          }
+        }
+      }
+    }
+  }
+,
+{
+    "report": {
+      "program": "blastx",
+      "version": "BLASTX 2.17.0+",
+      "reference": "Stephen F. Altschul, Thomas L. Madden, Alejandro A. Sch&auml;ffer, Jinghui Zhang, Zheng Zhang, Webb Miller, and David J. Lipman (1997), \"Gapped BLAST and PSI-BLAST: a new generation of protein database search programs\", Nucleic Acids Res. 25:3389-3402.",
+      "search_target": {
+        "db": "prot"
+      },
+      "params": {
+        "matrix": "BLOSUM62",
+        "expect": 0.001,
+        "gap_open": 11,
+        "gap_extend": 1,
+        "filter": "L;",
+        "cbs": 2,
+        "query_gencode": 1
+      },
+      "results": {
+        "search": {
+          "query_id": "Query_4",
+          "query_title": "q_none random sequence without hits",
+          "query_len": 200,
+          "hits": [
+          ],
+          "stat": {
+            "db_num": 30,
+            "db_len": 8818,
+            "hsp_len": 40,
+            "eff_space": 457080,
+            "kappa": 0.041,
+            "lambda": 0.267,
+            "entropy": 0.14
+          },
+          "message": "No hits found"
+        }
+      }
+    }
+  }
+]
+}

@@ -1,0 +1,83 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "django-blastkit"
+dynamic = ["version"]
+description = "A pluggable Django app that adds an NCBI BLAST+ search service to any Django site."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Chen Wen" }]
+requires-python = ">=3.10"
+dependencies = ["Django>=5.2"]
+keywords = ["django", "blast", "bioinformatics", "ncbi", "sequence search"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Web Environment",
+    "Framework :: Django",
+    "Framework :: Django :: 5.2",
+    "Framework :: Django :: 6.0",
+    "Framework :: Django :: 6.1",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Operating System :: POSIX",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
+
+[project.urls]
+Homepage = "https://github.com/<owner>/django-blastkit"
+Changelog = "https://github.com/<owner>/django-blastkit/blob/main/CHANGELOG.md"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-django>=4.9",
+    "pytest-cov>=5",
+    "ruff>=0.8",
+]
+
+[tool.hatch.version]
+path = "src/blastkit/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/blastkit"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/blastkit", "tests", "docs", "example", "README.md", "CHANGELOG.md", "LICENSE"]
+exclude = ["docs/planning"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "tests.settings"
+pythonpath = ["."]
+testpaths = ["tests"]
+markers = ["blast: needs a local NCBI BLAST+ installation (BLASTKIT_TEST_BLAST_BIN_DIR or PATH)"]
+addopts = "--strict-markers"
+
+[tool.coverage.run]
+source = ["blastkit"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "DJ", "S", "SIM", "RUF"]
+ignore = ["S603", "RUF012", "SIM300"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "S108", "S311"]
+"example/**" = ["S105"]

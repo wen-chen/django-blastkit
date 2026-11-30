@@ -1,0 +1,78 @@
+{
+"BlastOutput2": [
+{
+    "report": {
+      "program": "tblastn",
+      "version": "TBLASTN 2.17.0+",
+      "reference": "Stephen F. Altschul, Thomas L. Madden, Alejandro A. Sch&auml;ffer, Jinghui Zhang, Zheng Zhang, Webb Miller, and David J. Lipman (1997), \"Gapped BLAST and PSI-BLAST: a new generation of protein database search programs\", Nucleic Acids Res. 25:3389-3402.",
+      "search_target": {
+        "db": "nucl"
+      },
+      "params": {
+        "matrix": "BLOSUM62",
+        "expect": 0.001,
+        "gap_open": 11,
+        "gap_extend": 1,
+        "filter": "L;",
+        "cbs": 2,
+        "db_gencode": 1
+      },
+      "results": {
+        "search": {
+          "query_id": "Query_1",
+          "query_title": "p_exact protein fragment of seq03",
+          "query_len": 100,
+          "query_masking": [
+            {
+              "from": 82,
+              "to": 94
+            }
+          ],
+          "hits": [
+            {
+              "num": 1,
+              "description": [
+                {
+                  "id": "seq03",
+                  "accession": "seq03",
+                  "title": "synthetic transcript seq03"
+                }
+              ],
+              "len": 735,
+              "hsps": [
+                {
+                  "num": 1,
+                  "bit_score": 171.785,
+                  "score": 434,
+                  "evalue": 1.34009e-58,
+                  "identity": 100,
+                  "positive": 100,
+                  "query_from": 1,
+                  "query_to": 100,
+                  "hit_from": 31,
+                  "hit_to": 330,
+                  "hit_frame": 1,
+                  "align_len": 100,
+                  "gaps": 0,
+                  "qseq": "MYLILSPALPIGRQRFYRDRCCTKVCQLHMVVTRKPKTSPVRFACHQGARYARVQGVVAPVRLRYPRREVASRLMTVVTQTCrprrllyymllrpSTSHS",
+                  "hseq": "MYLILSPALPIGRQRFYRDRCCTKVCQLHMVVTRKPKTSPVRFACHQGARYARVQGVVAPVRLRYPRREVASRLMTVVTQTCRPRRLLYYMLLRPSTSHS",
+                  "midline": "MYLILSPALPIGRQRFYRDRCCTKVCQLHMVVTRKPKTSPVRFACHQGARYARVQGVVAPVRLRYPRREVASRLMTVVTQTCRPRRLLYYMLLRPSTSHS"
+                }
+              ]
+            }
+          ],
+          "stat": {
+            "db_num": 30,
+            "db_len": 26454,
+            "hsp_len": 40,
+            "eff_space": 457080,
+            "kappa": 0.041,
+            "lambda": 0.267,
+            "entropy": 0.14
+          }
+        }
+      }
+    }
+  }
+]
+}

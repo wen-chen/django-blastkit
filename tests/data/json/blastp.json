@@ -1,0 +1,70 @@
+{
+"BlastOutput2": [
+{
+    "report": {
+      "program": "blastp",
+      "version": "BLASTP 2.17.0+",
+      "reference": "Stephen F. Altschul, Thomas L. Madden, Alejandro A. Sch&auml;ffer, Jinghui Zhang, Zheng Zhang, Webb Miller, and David J. Lipman (1997), \"Gapped BLAST and PSI-BLAST: a new generation of protein database search programs\", Nucleic Acids Res. 25:3389-3402.",
+      "search_target": {
+        "db": "prot"
+      },
+      "params": {
+        "matrix": "BLOSUM62",
+        "expect": 0.001,
+        "gap_open": 11,
+        "gap_extend": 1,
+        "filter": "F",
+        "cbs": 2
+      },
+      "results": {
+        "search": {
+          "query_id": "Query_1",
+          "query_title": "p_exact protein fragment of seq03",
+          "query_len": 100,
+          "hits": [
+            {
+              "num": 1,
+              "description": [
+                {
+                  "id": "seq03_p",
+                  "accession": "seq03_p",
+                  "title": "synthetic protein seq03"
+                }
+              ],
+              "len": 245,
+              "hsps": [
+                {
+                  "num": 1,
+                  "bit_score": 201.83,
+                  "score": 512,
+                  "evalue": 1.79508e-70,
+                  "identity": 100,
+                  "positive": 100,
+                  "query_from": 1,
+                  "query_to": 100,
+                  "hit_from": 11,
+                  "hit_to": 110,
+                  "align_len": 100,
+                  "gaps": 0,
+                  "qseq": "MYLILSPALPIGRQRFYRDRCCTKVCQLHMVVTRKPKTSPVRFACHQGARYARVQGVVAPVRLRYPRREVASRLMTVVTQTCRPRRLLYYMLLRPSTSHS",
+                  "hseq": "MYLILSPALPIGRQRFYRDRCCTKVCQLHMVVTRKPKTSPVRFACHQGARYARVQGVVAPVRLRYPRREVASRLMTVVTQTCRPRRLLYYMLLRPSTSHS",
+                  "midline": "MYLILSPALPIGRQRFYRDRCCTKVCQLHMVVTRKPKTSPVRFACHQGARYARVQGVVAPVRLRYPRREVASRLMTVVTQTCRPRRLLYYMLLRPSTSHS"
+                }
+              ]
+            }
+          ],
+          "stat": {
+            "db_num": 30,
+            "db_len": 8818,
+            "hsp_len": 40,
+            "eff_space": 457080,
+            "kappa": 0.041,
+            "lambda": 0.267,
+            "entropy": 0.14
+          }
+        }
+      }
+    }
+  }
+]
+}

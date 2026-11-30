@@ -1,0 +1,230 @@
+"""Running BLAST+ programs and ``blast_formatter``.
+
+This is the only module that starts BLAST+ processes. Commands are always argument
+lists (never ``shell=True``), and success is judged by the exit code alone; stderr is
+kept as warnings (design decisions D6 and D7).
+"""
+
+from __future__ import annotations
+
+import logging
+import os
+import re
+import shutil
+import subprocess
+from dataclasses import dataclass
+from pathlib import Path
+
+from .conf import settings
+
+logger = logging.getLogger("blastkit")
+
+# Output formats produced from the ASN.1 archive: download name -> (outfmt, extension, type)
+ARCHIVE_FORMAT = "11"
+DOWNLOAD_FORMATS: dict[str, tuple[str, str, str]] = {
+    "json": ("15", "json", "application/json"),
+    "tsv": ("6", "tsv", "text/tab-separated-values"),
+    "xml": ("5", "xml", "application/xml"),
+    "txt": ("0", "txt", "text/plain"),
+}
+
+_VERSION_RE = re.compile(r":\s*(\d+\.\d+\.\d+\+?)")
+_DB_ERROR_MARKERS = (
+    "BLAST Database error",
+    "No alias or index file found",
+    "Fail to initialize local or remote DB",  # blast_formatter when all files are gone
+)
+
+
+class BlastError(Exception):
+    """Base class for BLAST+ failures."""
+
+    def __init__(self, message: str, command: list[str] | None = None, stderr: str = ""):
+        super().__init__(message)
+        self.command = command or []
+        self.stderr = stderr
+
+    @property
+    def detail(self) -> str:
+        """Full command and stderr, for logs and the admin only (may contain paths)."""
+        parts = [str(self)]
+        if self.command:
+            parts.append("Command: " + " ".join(self.command))
+        if self.stderr:
+            parts.append("stderr:\n" + self.stderr.strip())
+        return "\n".join(parts)
+
+
+class BlastNotFoundError(BlastError):
+    """The BLAST+ executable could not be found or started."""
+
+
+class BlastTimeoutError(BlastError):
+    """BLAST+ ran longer than the allowed time."""
+
+
+class BlastDatabaseError(BlastError):
+    """The BLAST database is missing or cannot be read."""
+
+
+class BlastFailedError(BlastError):
+    """BLAST+ exited with a non-zero status."""
+
+    def __init__(self, message: str, returncode: int, **kwargs):
+        super().__init__(message, **kwargs)
+        self.returncode = returncode
+
+
+@dataclass
+class RunResult:
+    command: list[str]
+    returncode: int
+    stderr: str
+    stdout: str = ""
+
+
+def executable(name: str, bin_dir: str | Path | None = None) -> str:
+    """Path of a BLAST+ executable. Uses ``BLAST_BIN_DIR`` or falls back to ``PATH``."""
+    if not re.fullmatch(r"[a-z_]+", name):
+        raise ValueError(f"Invalid BLAST+ program name: {name!r}")
+    bin_dir = settings.BLAST_BIN_DIR if bin_dir is None else bin_dir
+    if bin_dir:
+        return str(Path(bin_dir) / name)
+    return shutil.which(name) or name
+
+
+def find_executable(name: str, bin_dir: str | Path | None = None) -> str | None:
+    """Like :func:`executable` but returns None when the file does not exist."""
+    return shutil.which(executable(name, bin_dir))
+
+
+def _environment() -> dict[str, str]:
+    env = dict(os.environ)
+    # BLAST+ reports usage to NCBI by default; this costs ~1 s per call and contacts NCBI.
+    env["BLAST_USAGE_REPORT"] = "false"
+    return env
+
+
+def _run(command: list[str], timeout: float | None) -> RunResult:
+    try:
+        completed = subprocess.run(
+            command,
+            env=_environment(),
+            capture_output=True,
+            text=True,
+            errors="replace",
+            timeout=timeout,
+            check=False,
+        )
+    except FileNotFoundError as exc:
+        raise BlastNotFoundError(
+            f"BLAST+ program not found: {command[0]}", command=command
+        ) from exc
+    except PermissionError as exc:
+        raise BlastNotFoundError(
+            f"BLAST+ program is not executable: {command[0]}", command=command
+        ) from exc
+    except subprocess.TimeoutExpired as exc:
+        stderr = exc.stderr.decode(errors="replace") if isinstance(exc.stderr, bytes) else ""
+        raise BlastTimeoutError(
+            f"BLAST+ timed out after {timeout} seconds", command=command, stderr=stderr or ""
+        ) from exc
+    return RunResult(
+        command=command,
+        returncode=completed.returncode,
+        stderr=completed.stderr,
+        stdout=completed.stdout,
+    )
+
+
+def _check(result: RunResult, what: str) -> RunResult:
+    if result.returncode == 0:
+        if result.stderr.strip():
+            logger.info("%s finished with warnings: %s", what, result.stderr.strip())
+        return result
+    if any(marker in result.stderr for marker in _DB_ERROR_MARKERS):
+        raise BlastDatabaseError(
+            f"{what} could not open the BLAST database (exit code {result.returncode})",
+            command=result.command,
+            stderr=result.stderr,
+        )
+    raise BlastFailedError(
+        f"{what} failed with exit code {result.returncode}",
+        returncode=result.returncode,
+        command=result.command,
+        stderr=result.stderr,
+    )
+
+
+def blast_version(bin_dir: str | Path | None = None, timeout: float = 30) -> str | None:
+    """The BLAST+ version, such as ``2.17.0+``, or None when BLAST+ cannot be run."""
+    try:
+        result = _run([executable("blastn", bin_dir), "-version"], timeout=timeout)
+    except BlastError:
+        return None
+    match = _VERSION_RE.search(result.stdout)  # first line: "blastn: 2.17.0+"
+    if result.returncode != 0 or not match:
+        return None
+    return match.group(1)
+
+
+def parse_version(version: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in re.findall(r"\d+", version)[:3])
+
+
+def run_search(
+    program: str,
+    arguments: list[str],
+    *,
+    query: Path,
+    database: Path,
+    archive: Path,
+    timeout: float | None = None,
+    threads: int | None = None,
+) -> RunResult:
+    """Run a BLAST search and write an ASN.1 archive (``-outfmt 11``) to *archive*.
+
+    *program* and *arguments* must come from :mod:`blastkit.programs`.
+    """
+    from .programs import PROGRAMS
+
+    if program not in PROGRAMS:
+        raise ValueError(f"Unknown program: {program!r}")
+    timeout = settings.TIMEOUT if timeout is None else timeout
+    threads = settings.THREADS if threads is None else threads
+    command = [
+        executable(program),
+        *arguments,
+        "-query",
+        str(query),
+        "-db",
+        str(database),
+        "-out",
+        str(archive),
+        "-outfmt",
+        ARCHIVE_FORMAT,
+        "-num_threads",
+        str(int(threads)),
+    ]
+    return _check(_run(command, timeout), program)
+
+
+def format_archive(
+    archive: Path, fmt: str, output: Path, *, timeout: float | None = None
+) -> RunResult:
+    """Convert an ASN.1 archive into one of :data:`DOWNLOAD_FORMATS` with blast_formatter.
+
+    Needs the original database to still be in place.
+    """
+    outfmt = DOWNLOAD_FORMATS[fmt][0]
+    timeout = settings.TIMEOUT if timeout is None else timeout
+    command = [
+        executable("blast_formatter"),
+        "-archive",
+        str(archive),
+        "-outfmt",
+        outfmt,
+        "-out",
+        str(output),
+    ]
+    return _check(_run(command, timeout), "blast_formatter")
