@@ -228,3 +228,60 @@ def format_archive(
         str(output),
     ]
     return _check(_run(command, timeout), "blast_formatter")
+
+
+@dataclass
+class DatabaseInfo:
+    title: str
+    sequences: int
+    letters: int
+    version: str  # BLAST database format version, "4" or "5"
+    first_id: str  # first sequence ID as stored; "gnl|BL_ORD_ID|0" without -parse_seqids
+
+    @property
+    def has_seqids(self) -> bool:
+        return bool(self.first_id) and not self.first_id.startswith(("gnl|BL_ORD_ID|", "BL_ORD"))
+
+
+def _first_line(command: list[str], timeout: float) -> str:
+    """First line of a command's output; the process is stopped after that line."""
+    try:
+        process = subprocess.Popen(
+            command,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            errors="replace",
+            env=_environment(),
+        )
+    except OSError as exc:
+        raise BlastNotFoundError(f"BLAST+ program not found: {command[0]}", command) from exc
+    try:
+        line = process.stdout.readline() if process.stdout else ""
+    finally:
+        process.kill()
+        process.communicate(timeout=timeout)
+    return line.strip()
+
+
+_INFO_TITLE_RE = re.compile(r"^Database:\s*(.*)$", re.MULTILINE)
+_INFO_COUNT_RE = re.compile(r"([\d,]+)\s+sequences;\s+([\d,]+)\s+total")
+_INFO_VERSION_RE = re.compile(r"BLASTDB Version:\s*(\d+)")
+
+
+def database_info(path: Path, db_type: str, *, timeout: float = 60) -> DatabaseInfo:
+    """Summary of a BLAST database via ``blastdbcmd`` (used by ``blastkit_checkdb``)."""
+    dbtype = "nucl" if db_type == "nucleotide" else "prot"
+    base = [executable("blastdbcmd"), "-db", str(path), "-dbtype", dbtype]
+    info = _check(_run([*base, "-info"], timeout), "blastdbcmd")
+    count = _INFO_COUNT_RE.search(info.stdout)
+    title = _INFO_TITLE_RE.search(info.stdout)
+    version = _INFO_VERSION_RE.search(info.stdout)
+    first_id = _first_line([*base, "-entry", "all", "-outfmt", "%i"], timeout)
+    return DatabaseInfo(
+        title=title.group(1).strip() if title else "",
+        sequences=int(count.group(1).replace(",", "")) if count else 0,
+        letters=int(count.group(2).replace(",", "")) if count else 0,
+        version=version.group(1) if version else "",
+        first_id=first_id,
+    )

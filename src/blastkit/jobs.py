@@ -1,0 +1,315 @@
+"""Submitting, executing and reading BLAST jobs (spec section 5).
+
+:func:`execute` is a plain function taking a job id, so other task systems can call it.
+"""
+
+from __future__ import annotations
+
+import logging
+import os
+import re
+import shutil
+import socket
+from datetime import timedelta
+from pathlib import Path
+
+from django.db import transaction
+from django.utils import timezone
+from django.utils.translation import gettext as _
+
+from . import links, runner
+from .conf import settings
+from .databases import Database, get_database
+from .models import Job
+from .programs import SearchParameters
+from .results import Report, parse_report
+from .sequences import ParsedQueries
+
+logger = logging.getLogger("blastkit")
+
+INTERRUPTED_GRACE = 60  # seconds added to TIMEOUT before a running job is considered dead
+_VERSION_RE = re.compile(r"(\d+\.\d+\.\d+\+?)")
+
+
+class JobError(Exception):
+    """A job file cannot be produced; the message is shown to the user."""
+
+
+class DatabaseChangedError(JobError):
+    pass
+
+
+def worker_name(prefix: str = "") -> str:
+    return f"{prefix}{socket.gethostname()}:{os.getpid()}"
+
+
+# -- submit ------------------------------------------------------------------------
+
+
+def submit(parsed: ParsedQueries, parameters: SearchParameters, database: Database) -> Job:
+    """Create a queued job and write its query file. Runs it now with the inline backend."""
+    parameters = parameters.validate()
+    job = Job(
+        program=parameters.program,
+        task=parameters.task or "",
+        database_key=database.key,
+        parameters=parameters.to_dict(),
+        query_type=parsed.type,
+        queries=[[q.id, q.description, q.length] for q in parsed.queries],
+        renamed_queries=[list(pair) for pair in parsed.renamed],
+        query_count=len(parsed.queries),
+        query_length=parsed.total_length,
+    )
+    job.directory.mkdir(parents=True, exist_ok=False)
+    job.query_path.write_text(parsed.to_fasta(), encoding="utf-8")
+    job.save()
+    if settings.JOB_BACKEND == "inline":
+        if claim(job.pk, worker_name("inline:")):
+            execute(job.pk)
+        job.refresh_from_db()
+    return job
+
+
+# -- claim -------------------------------------------------------------------------
+
+
+def claim(job_id, worker: str) -> bool:
+    """Atomically move a job from queued to running. True if this caller got it."""
+    updated = Job.objects.filter(pk=job_id, status=Job.Status.QUEUED).update(
+        status=Job.Status.RUNNING, started_at=timezone.now(), worker=worker
+    )
+    return updated == 1
+
+
+def claim_next(worker: str) -> Job | None:
+    """Claim the oldest queued job, or return None when the queue is empty."""
+    while True:
+        candidate = (
+            Job.objects.filter(status=Job.Status.QUEUED)
+            .order_by("created_at")
+            .values_list("pk", flat=True)
+            .first()
+        )
+        if candidate is None:
+            return None
+        if claim(candidate, worker):
+            return Job.objects.get(pk=candidate)
+        # Another worker took it; try the next one.
+
+
+# -- execute -----------------------------------------------------------------------
+
+
+def _user_message(exc: Exception) -> str:
+    if isinstance(exc, runner.BlastTimeoutError):
+        return _(
+            "The search took longer than %(seconds)s seconds and was stopped. Try fewer or "
+            "shorter sequences, or a stricter e-value."
+        ) % {"seconds": settings.TIMEOUT}
+    if isinstance(exc, runner.BlastNotFoundError):
+        return _("BLAST is not available on this server. Please contact the site administrator.")
+    if isinstance(exc, (runner.BlastDatabaseError, DatabaseChangedError)):
+        return _("The selected database is not available. Please contact the site administrator.")
+    return _("The search failed. Please check your parameters or contact the site administrator.")
+
+
+def _fail(job: Job, exc: Exception, detail: str) -> None:
+    job.status = Job.Status.FAILED
+    job.finished_at = timezone.now()
+    job.error_message = _user_message(exc)
+    job.error_detail = detail
+    job.save(update_fields=["status", "finished_at", "error_message", "error_detail"])
+    summary = detail.strip().splitlines()[-1] if detail.strip() else str(exc)
+    logger.error(
+        "BLAST job %s failed (%s, db=%s): %s", job.pk, job.program, job.database_key, summary
+    )
+
+
+def execute(job_id) -> Job:
+    """Run a job that has been claimed (status ``running``). Never raises for BLAST errors."""
+    job = Job.objects.get(pk=job_id)
+    if job.status != Job.Status.RUNNING:
+        raise ValueError(f"Job {job_id} is {job.status}, not running.")
+
+    database = get_database(job.database_key)
+    if database is None or not database.exists():
+        error = runner.BlastDatabaseError(f"Database {job.database_key!r} is not available")
+        _fail(job, error, error.detail)
+        return job
+    job.database_fingerprint = database.fingerprint()
+
+    try:
+        parameters = SearchParameters.from_dict(job.parameters).validate()
+        result = runner.run_search(
+            job.program,
+            parameters.build_arguments(),
+            query=job.query_path,
+            database=database.path.resolve(),
+            archive=job.archive_path,
+        )
+        warnings = result.stderr
+        formatted = runner.format_archive(job.archive_path, "json", job.json_path)
+        warnings += formatted.stderr
+        if warnings.strip():
+            job.stderr_path.write_text(warnings, encoding="utf-8")
+        job.blast_version = _version_from_json(job.json_path)
+    except runner.BlastError as exc:
+        _write_stderr(job, exc.stderr)
+        _fail(job, exc, exc.detail)
+        return job
+    except Exception as exc:  # unexpected: still record it so the job does not hang
+        logger.exception("BLAST job %s raised an unexpected error", job.pk)
+        _fail(job, exc, f"{type(exc).__name__}: {exc}")
+        return job
+
+    job.status = Job.Status.DONE
+    job.finished_at = timezone.now()
+    job.save(update_fields=["status", "finished_at", "database_fingerprint", "blast_version"])
+    return job
+
+
+def _write_stderr(job: Job, stderr: str) -> None:
+    if stderr and job.directory.is_dir():
+        job.stderr_path.write_text(stderr, encoding="utf-8")
+
+
+def _version_from_json(path: Path) -> str:
+    try:
+        with path.open(encoding="utf-8") as handle:
+            head = handle.read(4096)
+    except OSError:
+        return ""
+    match = re.search(r'"version"\s*:\s*"[^"]*?' + _VERSION_RE.pattern, head)
+    return match.group(1) if match else ""
+
+
+def run_next(worker: str) -> Job | None:
+    """Claim and execute the oldest queued job. Returns it, or None if the queue is empty."""
+    job = claim_next(worker)
+    if job is None:
+        return None
+    return execute(job.pk)
+
+
+# -- recovery and cleanup ----------------------------------------------------------
+
+
+def _process_alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def _is_dead(job: Job, host: str, cutoff) -> bool:
+    if job.started_at is None or job.started_at < cutoff:
+        return True
+    name = job.worker.removeprefix("inline:")
+    job_host, _sep, pid = name.rpartition(":")
+    if job_host == host and pid.isdigit():
+        return not _process_alive(int(pid))
+    return False
+
+
+def recover_interrupted() -> int:
+    """Mark ``running`` jobs whose process is gone as failed. Returns how many."""
+    host = socket.gethostname()
+    cutoff = timezone.now() - timedelta(seconds=settings.TIMEOUT + INTERRUPTED_GRACE)
+    count = 0
+    for job in Job.objects.filter(status=Job.Status.RUNNING):
+        if not _is_dead(job, host, cutoff):
+            continue
+        updated = Job.objects.filter(pk=job.pk, status=Job.Status.RUNNING).update(
+            status=Job.Status.FAILED,
+            finished_at=timezone.now(),
+            error_message=_("The search was interrupted when the service restarted."),
+            error_detail=f"Worker {job.worker or '?'} stopped while the job was running.",
+        )
+        if updated:
+            count += 1
+            logger.warning("BLAST job %s was interrupted (worker %s)", job.pk, job.worker)
+    return count
+
+
+def expired_jobs(days: int | None = None):
+    days = settings.RESULT_RETENTION_DAYS if days is None else days
+    return Job.objects.filter(created_at__lt=timezone.now() - timedelta(days=days))
+
+
+_UUID_DIR_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+
+
+def orphan_directories() -> list[Path]:
+    """Job directories (UUID-named) in JOB_DIR without a Job row."""
+    job_dir = settings.JOB_DIR
+    if not job_dir.is_dir():
+        return []
+    candidates = {p.name: p for p in job_dir.iterdir() if p.is_dir() and _UUID_DIR_RE.match(p.name)}
+    if not candidates:
+        return []
+    known = {
+        str(pk) for pk in Job.objects.filter(pk__in=list(candidates)).values_list("pk", flat=True)
+    }
+    return sorted(path for name, path in candidates.items() if name not in known)
+
+
+def delete_job(job: Job) -> None:
+    directory = job.directory
+    with transaction.atomic():
+        job.delete()
+    shutil.rmtree(directory, ignore_errors=True)
+
+
+# -- results -----------------------------------------------------------------------
+
+
+def load_report(job: Job) -> Report:
+    """Parse the job's JSON result and attach hit links."""
+    database = get_database(job.database_key)
+    report = parse_report(job.json_path, query_ids=job.query_ids, db_key=job.database_key)
+    if database is not None:
+        links.annotate(report, database)
+    return report
+
+
+def output_file(job: Job, fmt: str) -> Path:
+    """Path of the job's result in a download format, converting it when needed.
+
+    Raises :class:`JobError` with a user-facing message when it cannot be produced.
+    """
+    if fmt not in runner.DOWNLOAD_FORMATS:
+        raise ValueError(f"Unknown format {fmt!r}")
+    if job.status != Job.Status.DONE:
+        raise JobError(_("This search has no results."))
+    if fmt == "json":
+        return job.json_path
+    extension = runner.DOWNLOAD_FORMATS[fmt][1]
+    path = job.output_path(extension)
+    if path.is_file():
+        return path
+
+    database = get_database(job.database_key)
+    # Check before calling blast_formatter: with the files gone it would query NCBI.
+    if (
+        database is None
+        or not database.exists()
+        or database.fingerprint() != job.database_fingerprint
+    ):
+        raise DatabaseChangedError(
+            _(
+                "The database has changed since this search was run, so this format can no "
+                "longer be produced. Please run the search again."
+            )
+        )
+    partial = job.output_path(extension + ".part")
+    try:
+        runner.format_archive(job.archive_path, fmt, partial)
+    except runner.BlastError as exc:
+        partial.unlink(missing_ok=True)
+        logger.error("Formatting job %s as %s failed: %s", job.pk, fmt, exc.detail)
+        raise JobError(_("This format could not be produced. Please try again later.")) from exc
+    partial.replace(path)
+    return path
