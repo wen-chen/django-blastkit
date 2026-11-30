@@ -112,6 +112,11 @@ class TestFakePrograms:
         fake_program(tmp_path, "blastn", "echo nonsense\n")
         assert runner.blast_version(tmp_path) is None
 
+    def test_database_info_without_blastdbcmd(self, tmp_path, blastkit_settings):
+        blastkit_settings(BLAST_BIN_DIR=str(tmp_path))
+        with pytest.raises(runner.BlastNotFoundError):
+            runner._first_line([str(tmp_path / "blastdbcmd")], timeout=5)
+
     def test_version_missing(self, tmp_path):
         assert runner.blast_version(tmp_path) is None
 

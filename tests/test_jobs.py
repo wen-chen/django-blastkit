@@ -74,10 +74,6 @@ class TestExecute:
         assert hit.id == "geneA"
         assert hit.url == "/detail/geneA-Danio-rerio"
 
-    def test_warnings_saved(self, job_dir):
-        job = submit(task="blastn", max_target_seqs=10, query=">a\n" + "ACGT" * 5)
-        assert job.status == Job.Status.DONE
-
     def test_timeout(self, job_dir, blastkit_settings, tmp_path):
         fake = tmp_path / "bin"
         fake.mkdir()
@@ -295,3 +291,86 @@ def test_version_from_json_missing(tmp_path):
     assert jobs._version_from_json(tmp_path / "nope.json") == ""
     (tmp_path / "x.json").write_text('{"program": "blastn"}')
     assert jobs._version_from_json(tmp_path / "x.json") == ""
+
+
+FAKE_BLASTN = """#!/bin/sh
+while [ $# -gt 0 ]; do [ "$1" = "-out" ] && out="$2"; shift; done
+echo archive > "$out"
+echo "Warning: [blastn] Examining 5 or more matches is recommended" >&2
+"""
+FAKE_FORMATTER = """#!/bin/sh
+while [ $# -gt 0 ]; do [ "$1" = "-out" ] && out="$2"; shift; done
+cp {json} "$out"
+echo "Warning: formatter note" >&2
+"""
+
+
+def test_success_with_warnings(job_dir, blastkit_settings, tmp_path, blast_databases):
+    """Exit code 0 with stderr output is a success; the warnings are kept (D7)."""
+    from pathlib import Path
+
+    sample = Path(__file__).parent / "data" / "json" / "blastn.json"
+    (tmp_path / "blastn").write_text(FAKE_BLASTN)
+    (tmp_path / "blast_formatter").write_text(FAKE_FORMATTER.format(json=sample))
+    for name in ("blastn", "blast_formatter"):
+        (tmp_path / name).chmod(0o755)
+    blastkit_settings(BLAST_BIN_DIR=str(tmp_path))
+    from blastkit.databases import Database
+
+    original = Database.exists
+    Database.exists = lambda self: True
+    try:
+        job = submit()
+    finally:
+        Database.exists = original
+    assert job.status == Job.Status.DONE
+    warnings = job.stderr_path.read_text()
+    assert "Examining 5 or more" in warnings and "formatter note" in warnings
+    assert job.blast_version == "2.17.0+"
+
+
+def test_inline_job_taken_by_worker(job_dir, monkeypatch):
+    """If a worker claims an inline job first, the request just returns it."""
+    monkeypatch.setattr(jobs, "claim", lambda job_id, worker: False)
+    job = submit()
+    assert job.status == Job.Status.QUEUED
+
+
+def test_recover_race(worker_backend, monkeypatch):
+    job = submit()
+    Job.objects.filter(pk=job.pk).update(
+        status=Job.Status.RUNNING,
+        worker="elsewhere:1",
+        started_at=timezone.now() - timedelta(days=1),
+    )
+    real_filter = Job.objects.filter
+
+    class Finished:
+        def update(self, **kwargs):
+            return 0  # another worker already finished it
+
+    def filter_(*args, **kwargs):
+        if kwargs.get("status") == Job.Status.RUNNING and "pk" in kwargs:
+            return Finished()
+        return real_filter(*args, **kwargs)
+
+    monkeypatch.setattr(Job.objects, "filter", filter_)
+    assert jobs.recover_interrupted() == 0
+
+
+def test_orphans_empty_job_dir(worker_backend, job_dir):
+    job_dir.mkdir(parents=True, exist_ok=True)
+    (job_dir / "readme.txt").write_text("x")
+    assert jobs.orphan_directories() == []
+
+
+def test_load_report_without_database(worker_backend, blastkit_settings):
+    import shutil
+    from pathlib import Path
+
+    job = submit()
+    shutil.copy(Path(__file__).parent / "data" / "json" / "blastn.json", job.json_path)
+    blastkit_settings(DATABASES=[])
+    report = jobs.load_report(job)
+    assert report.queries[0].hits[0].url is None
+    assert report.queries[0].id == "q_exact"

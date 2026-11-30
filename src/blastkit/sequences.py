@@ -89,8 +89,7 @@ def _split_records(text: str) -> list[tuple[str | None, str]]:
                 )
         else:
             chunks.append(_WHITESPACE_RE.sub("", line))
-    if header is not None:
-        records.append((header, "".join(chunks)))
+    records.append((header, "".join(chunks)))  # a '>' line exists, so header is set
     return records
 
 

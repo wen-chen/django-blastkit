@@ -92,6 +92,11 @@ class TestHitStatistics:
         assert hit.query_cover(0) == 0.0
         assert Hit(1, "x", "x", "x", "x", 100, []).query_cover(100) == 0.0
 
+    def test_ranges(self):
+        hsp = make_hsp(query_from=50, query_to=1, hit_from=7, hit_to=90)
+        assert hsp.query_range == (1, 50)
+        assert hsp.hit_range == (7, 90)
+
     def test_query_cover_reverse_coordinates(self):
         hit = Hit(1, "x", "x", "x", "x", 100, [make_hsp(query_from=50, query_to=1)])
         assert hit.query_cover(100) == 50.0
