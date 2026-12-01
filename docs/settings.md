@@ -50,6 +50,25 @@ can be found, that every database exists, and that the configuration is valid.
 | `DEFAULT_EVALUE` | `1e-3` |
 | `MAX_TARGET_SEQS_CHOICES` | `[10, 50, 100, 250, 500]` |
 | `DEFAULT_MAX_TARGET_SEQS` | `50` |
+| `DEFAULT_PRESET` | `"normal"` |
+| `DEFAULT_WORD_SIZE` | `{}` |
+
+`DEFAULT_PRESET` is the sensitivity selected on the search page: `"normal"`, `"near"`,
+`"distant"` or `"custom"`.
+
+`DEFAULT_WORD_SIZE` replaces BLAST+'s default word size for some tasks on your site. Keys
+are task names (`megablast`, `dc-megablast`, `blastn`, `blastn-short`, `blastp`,
+`blastp-short`, `blastp-fast`) or, for programs without tasks, program names (`blastx`,
+`tblastn`):
+
+```python
+"DEFAULT_WORD_SIZE": {"megablast": 11},  # BLAST+ uses 28
+```
+
+The value is used when the user leaves the word size empty, and is recorded with the job.
+Sensitivity presets that set a word size ("Near match", "Distant") still take precedence.
+`manage.py check` reports unknown task names and values outside the allowed range
+(`blastkit.E007`).
 
 ## Templates
 
@@ -88,6 +107,7 @@ Users only ever choose a database `key`; paths never come from user input.
 | `blastkit.E004` | BLAST+ programs not found, or `blastn -version` fails. |
 | `blastkit.E005` | `JOB_DIR` is inside a publicly served directory. |
 | `blastkit.E006` | `JOB_BACKEND` is not `"worker"` or `"inline"`. |
+| `blastkit.E007` | `DEFAULT_PRESET` or `DEFAULT_WORD_SIZE` is invalid. |
 | `blastkit.W001` | BLAST+ is older than 2.12.0. |
 | `blastkit.W002` | Inline backend with `TIMEOUT` above 25 seconds. |
 | `blastkit.W003` | A `hit_url` function cannot be imported. |

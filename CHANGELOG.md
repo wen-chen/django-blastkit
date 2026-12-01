@@ -17,6 +17,7 @@ release may contain incompatible changes; they are listed under "Upgrade notes".
 - Parameters: e-value, maximum hits, word size, scoring matrix, sensitivity presets
   (Normal, Near match, Distant, Custom), low-complexity filter. Every value is checked
   against a whitelist.
+- Site-wide search defaults: `DEFAULT_PRESET` and per-task `DEFAULT_WORD_SIZE`.
 - Jobs stored in the database with stable result URLs; `inline` and `worker` backends;
   `blastkit_worker` command with graceful shutdown and recovery of interrupted jobs.
 - Result page with hit table and alignments; hit links through `hit_url` (format string

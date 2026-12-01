@@ -7,7 +7,6 @@ from django.utils.translation import gettext_lazy as _
 from .conf import settings
 from .databases import Database, get_database, load_databases
 from .programs import (
-    DEFAULT_PRESET,
     MATRICES,
     PRESETS,
     PROGRAMS,
@@ -56,8 +55,8 @@ class SearchForm(forms.Form):
     )
     preset = forms.ChoiceField(
         label=_("Sensitivity"),
+        required=False,  # missing: DEFAULT_PRESET
         choices=[(name, preset.label) for name, preset in PRESETS.items()],
-        initial=DEFAULT_PRESET,
         widget=forms.Select(attrs={"class": "form-select"}),
     )
     word_size = forms.IntegerField(
@@ -98,6 +97,7 @@ class SearchForm(forms.Form):
             (n, str(n)) for n in settings.MAX_TARGET_SEQS_CHOICES
         ]
         self.fields["max_target_seqs"].initial = settings.DEFAULT_MAX_TARGET_SEQS
+        self.fields["preset"].initial = settings.DEFAULT_PRESET
         self.parsed: ParsedQueries | None = None
         self.database: Database | None = None
         self.parameters: SearchParameters | None = None
@@ -157,7 +157,7 @@ class SearchForm(forms.Form):
             max_target_seqs=cleaned.get("max_target_seqs"),
             word_size=word_size,
             matrix=matrix,
-            preset=cleaned.get("preset") or DEFAULT_PRESET,
+            preset=cleaned.get("preset") or settings.DEFAULT_PRESET,
             low_complexity=bool(cleaned.get("low_complexity")),
         )
         try:

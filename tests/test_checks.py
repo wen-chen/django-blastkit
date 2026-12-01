@@ -113,3 +113,7 @@ class TestSettings:
         messages = checks.check_settings()
         assert ids(messages) == ["blastkit.W004"]
         assert "TIMEOUTS" in messages[0].msg
+
+    def test_search_defaults(self, blastkit_settings):
+        blastkit_settings(DEFAULT_PRESET="fast", DEFAULT_WORD_SIZE={"megablast": 8})
+        assert ids(checks.check_settings()) == ["blastkit.E007", "blastkit.E007"]

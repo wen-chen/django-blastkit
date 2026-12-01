@@ -77,6 +77,15 @@ class Program:
             _("Unknown task %(task)s for %(program)s.") % {"task": name, "program": self.name}
         )
 
+    def task_key(self, task: Task) -> str:
+        """The key of ``task`` in ``DEFAULT_WORD_SIZE``: the task name, or the program name."""
+        return task.name or self.name
+
+    def default_word_size(self, task: Task) -> int | None:
+        """The site's default word size for ``task`` (``DEFAULT_WORD_SIZE``), else BLAST+'s."""
+        site = site_word_size(self, task)
+        return task.word_size_default if site is None else site
+
     @property
     def preset_kind(self) -> str:
         """Which preset table applies: nucleotide scoring for blastn, protein otherwise."""
@@ -200,6 +209,52 @@ def get_program(name: str) -> Program:
         raise ParameterError(_("Unknown program %(program)s.") % {"program": name}) from None
 
 
+def site_word_size(program: Program, task: Task) -> int | None:
+    """The word size set for ``task`` in ``DEFAULT_WORD_SIZE``, if it is a valid one."""
+    from .conf import settings
+
+    value = (settings.DEFAULT_WORD_SIZE or {}).get(program.task_key(task))
+    if isinstance(value, bool) or not isinstance(value, int):
+        return None
+    return value if task.word_size_allowed(value) else None
+
+
+def search_default_errors() -> list[str]:
+    """Problems with ``DEFAULT_PRESET`` and ``DEFAULT_WORD_SIZE`` (system check E007)."""
+    from .conf import settings
+
+    errors: list[str] = []
+    if settings.DEFAULT_PRESET not in PRESETS:
+        errors.append(
+            f'BLASTKIT["DEFAULT_PRESET"] is {settings.DEFAULT_PRESET!r}; expected one of '
+            f"{', '.join(PRESETS)}."
+        )
+    word_sizes = settings.DEFAULT_WORD_SIZE
+    if not isinstance(word_sizes, dict):
+        return [*errors, 'BLASTKIT["DEFAULT_WORD_SIZE"] must be a dictionary.']
+    tasks = {
+        program.task_key(task): task
+        for program in PROGRAMS.values()
+        for task in program.tasks
+        if task.has_word_size
+    }
+    for key, value in word_sizes.items():
+        task = tasks.get(key)
+        if task is None:
+            errors.append(
+                f'BLASTKIT["DEFAULT_WORD_SIZE"] has an unknown task {key!r}; expected one of '
+                f"{', '.join(tasks)}."
+            )
+        elif isinstance(value, bool) or not isinstance(value, int):
+            errors.append(f'BLASTKIT["DEFAULT_WORD_SIZE"][{key!r}] must be a whole number.')
+        elif not task.word_size_allowed(value):
+            errors.append(
+                f'BLASTKIT["DEFAULT_WORD_SIZE"][{key!r}] is {value}; it must be '
+                f"{task.word_size_hint()}."
+            )
+    return errors
+
+
 def compatible_programs(query_type: str | None, db_type: str | None) -> list[Program]:
     return [
         p
@@ -277,6 +332,9 @@ class SearchParameters:
                     _("Word size for %(task)s must be %(hint)s.")
                     % {"task": task.name or program.name, "hint": task.word_size_hint()}
                 )
+        elif task.has_word_size:
+            # Record the site default explicitly, so the job shows the value actually used.
+            word_size = site_word_size(program, task)
 
         matrix: str | None = None
         if self.matrix not in (None, ""):
@@ -371,7 +429,7 @@ def programs_metadata() -> dict[str, Any]:
                 "tasks": [
                     {
                         "name": t.name,
-                        "word_size_default": t.word_size_default,
+                        "word_size_default": p.default_word_size(t),
                         "word_size_hint": t.word_size_hint() if t.has_word_size else "",
                         "word_size_values": list(t.word_size_values),
                     }

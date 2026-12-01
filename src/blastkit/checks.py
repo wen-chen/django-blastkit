@@ -162,6 +162,10 @@ def check_settings(app_configs: Any = None, **kwargs: Any) -> list[Any]:
                 id="blastkit.W002",
             )
         )
+    from .programs import search_default_errors
+
+    for message in search_default_errors():
+        messages.append(Error(message, id="blastkit.E007"))
     unknown = settings.unknown_keys()
     if unknown:
         messages.append(

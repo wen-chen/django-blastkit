@@ -26,6 +26,8 @@ DEFAULTS: dict[str, Any] = {
     "DEFAULT_MAX_TARGET_SEQS": 50,
     "EVALUE_CHOICES": [10, 1, 1e-3, 1e-5, 1e-10, 1e-20, 1e-50, 1e-100],
     "DEFAULT_EVALUE": 1e-3,
+    "DEFAULT_PRESET": "normal",
+    "DEFAULT_WORD_SIZE": {},  # task name (program name without -task) -> word size
     "RESULT_RETENTION_DAYS": 30,
     "BASE_TEMPLATE": "blastkit/base.html",
     "CONTENT_BLOCK": "content",

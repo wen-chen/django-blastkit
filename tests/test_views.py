@@ -142,6 +142,16 @@ class TestSubmit:
             "word_size": 11, "matrix": None, "preset": "normal", "low_complexity": False,
         }  # fmt: skip
 
+    def test_site_defaults(self, client, worker_backend, blastkit_settings):
+        blastkit_settings(DEFAULT_PRESET="distant", DEFAULT_WORD_SIZE={"megablast": 11})
+        html = client.get(SEARCH).content.decode()
+        assert '<option value="distant" selected>' in html
+        data = json.loads(re.search(r'id="bk-page-data"[^>]*>(.*?)</script>', html, re.S).group(1))
+        assert data["programs"]["blastn"]["tasks"][0]["word_size_default"] == 11
+        post(client, preset=None)
+        p = Job.objects.get().parameters
+        assert p["word_size"] == 11 and p["preset"] == "distant"
+
     def test_matrix_dropped_for_blastn(self, client, worker_backend):
         post(client, program="blastn", matrix="PAM30")
         assert Job.objects.get().parameters["matrix"] is None

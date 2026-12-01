@@ -9,6 +9,7 @@ from blastkit.programs import (
     compatible_programs,
     get_program,
     programs_metadata,
+    search_default_errors,
 )
 
 
@@ -204,3 +205,72 @@ def test_metadata_is_serialisable():
 
 def test_matrix_list():
     assert "BLOSUM62" in MATRICES and len(MATRICES) == 8
+
+
+class TestSiteDefaults:
+    def test_word_size_filled_from_site_default(self, blastkit_settings):
+        blastkit_settings(DEFAULT_WORD_SIZE={"megablast": 11, "blastx": 4})
+        params = SearchParameters(program="blastn").validate()
+        assert params.word_size == 11
+        assert opt(params.build_arguments(), "-word_size") == "11"
+        assert SearchParameters(program="blastx").validate().word_size == 4
+
+    def test_user_value_wins(self, blastkit_settings):
+        blastkit_settings(DEFAULT_WORD_SIZE={"megablast": 11})
+        assert SearchParameters(program="blastn", word_size=20).validate().word_size == 20
+
+    def test_other_tasks_unaffected(self, blastkit_settings):
+        blastkit_settings(DEFAULT_WORD_SIZE={"megablast": 11})
+        assert SearchParameters(program="blastn", task="blastn").validate().word_size is None
+        assert SearchParameters(program="tblastx").validate().word_size is None
+
+    def test_preset_still_overrides(self, blastkit_settings):
+        blastkit_settings(DEFAULT_WORD_SIZE={"megablast": 11})
+        assert opt(build(program="blastn", preset="near"), "-word_size") == "15"
+
+    @pytest.mark.parametrize("value", [64 + 1, "11", True])
+    def test_invalid_site_default_ignored(self, blastkit_settings, value):
+        blastkit_settings(DEFAULT_WORD_SIZE={"megablast": value})
+        assert SearchParameters(program="blastn").validate().word_size is None
+
+    def test_no_site_default(self):
+        assert SearchParameters(program="blastn").validate().word_size is None
+        assert opt(build(program="blastn"), "-word_size") is None
+
+    def test_metadata_shows_site_default(self, blastkit_settings):
+        blastkit_settings(DEFAULT_WORD_SIZE={"megablast": 11})
+        tasks = programs_metadata()["programs"]["blastn"]["tasks"]
+        assert [t["word_size_default"] for t in tasks] == [11, 11, 11, 7]
+        assert programs_metadata()["programs"]["tblastx"]["tasks"][0]["word_size_default"] is None
+
+
+class TestSearchDefaultErrors:
+    def test_defaults_ok(self):
+        assert search_default_errors() == []
+
+    def test_valid_settings(self, blastkit_settings):
+        blastkit_settings(
+            DEFAULT_PRESET="custom",
+            DEFAULT_WORD_SIZE={"megablast": 11, "blastn-short": 4, "tblastn": 2},
+        )
+        assert search_default_errors() == []
+
+    def test_unknown_preset(self, blastkit_settings):
+        blastkit_settings(DEFAULT_PRESET="fast")
+        [error] = search_default_errors()
+        assert "DEFAULT_PRESET" in error and "custom" in error
+
+    def test_not_a_dict(self, blastkit_settings):
+        blastkit_settings(DEFAULT_WORD_SIZE=11)
+        assert search_default_errors() == ['BLASTKIT["DEFAULT_WORD_SIZE"] must be a dictionary.']
+
+    def test_bad_entries(self, blastkit_settings):
+        blastkit_settings(
+            DEFAULT_WORD_SIZE={"blastn": "11", "tblastx": 3, "megablast": 10, "dc-megablast": 13}
+        )
+        errors = search_default_errors()
+        assert len(errors) == 4
+        assert "must be a whole number" in errors[0]
+        assert "unknown task 'tblastx'" in errors[1]
+        assert "is 10; it must be 11-64" in errors[2]
+        assert "11 or 12" in errors[3]
