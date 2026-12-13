@@ -13,6 +13,12 @@ env:
   BLAST_MD5: "bdec166721de3b55f90a3badc83538e8"
   UV_LINK_MODE: copy
 
+# An explicit bash shell runs steps with -eo pipefail, so a failing command
+# before a pipe (pytest | tee) fails the step.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   lint:
     runs-on: ubuntu-latest
