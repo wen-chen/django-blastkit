@@ -62,6 +62,11 @@ release may contain incompatible changes; they are listed under "Upgrade notes".
 
 ### Upgrade notes
 
+- Hit IDs in the NCBI style with an empty last field, such as `ref|XM_087251236.1|`, are
+  now shown as the accession (`XM_087251236.1`), and `{id}` in `hit_url` gives the same.
+  IDs ending in a name (`sp|P04637|P53_HUMAN`) are unchanged. Use `{accession}` for the
+  accession without version, as before.
+
 - The result page scripts are ES modules that import each other. If browsers cache your
   static files, use hashed file names with `support_js_module_import_aggregation`; see
   "Browser caching" in the deployment guide.

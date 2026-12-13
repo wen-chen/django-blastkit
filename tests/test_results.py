@@ -198,6 +198,14 @@ class TestHsp:
         ("ZFLNCT00008", "ZFLNCT00008", "ZFLNCT00008"),
         ("gnl|BL_ORD_ID|157", "thor thor-Danio-rerio", "thor"),
         ("gnl|BL_ORD_ID|3", "", "gnl|BL_ORD_ID|3"),
+        ("ref|XM_087251236.1|", "PREDICTED: tp53", "XM_087251236.1"),
+        ("gb|AB123456.1|", "", "AB123456.1"),
+        ("lcl|seq1|", "", "seq1"),
+        ("sp|P04637|P53_HUMAN", "Cellular tumor antigen p53", "sp|P04637|P53_HUMAN"),
+        ("pdb|1ABC|A", "", "pdb|1ABC|A"),
+        ("gnl|db|", "", "db"),
+        ("|x|", "", "|x|"),
+        ("a|b|c|", "", "a|b|c|"),
     ],
 )
 def test_resolve_hit_id(raw, title, expected):

@@ -286,7 +286,7 @@ class Report:
 
 
 def resolve_hit_id(raw_id: str, title: str) -> str:
-    """The original sequence ID.
+    """The original sequence ID, as shown to users.
 
     Databases built with ``-parse_seqids`` report it as ``id``. Without it, ``id`` is an
     internal number such as ``gnl|BL_ORD_ID|157`` and the original ID is the first word
@@ -295,6 +295,11 @@ def resolve_hit_id(raw_id: str, title: str) -> str:
     if raw_id.startswith(LOCAL_ID_PREFIX):
         words = title.split()
         return words[0] if words else raw_id
+    # NCBI-style IDs whose last field is empty, such as "ref|XM_087251236.1|": the
+    # accession in the middle. IDs that end in a name ("sp|P04637|P53_HUMAN") are kept.
+    parts = raw_id.split("|")
+    if len(parts) == 3 and parts[0] and parts[1] and not parts[2]:
+        return parts[1]
     return raw_id
 
 

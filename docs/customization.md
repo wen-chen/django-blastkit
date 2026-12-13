@@ -43,7 +43,9 @@ Available fields (values are URL-encoded):
 
 `{id}` is the original sequence ID however the database was built:
 
-- built with `makeblastdb -parse_seqids`: the ID BLAST+ reports;
+- built with `makeblastdb -parse_seqids`: the ID BLAST+ reports; NCBI-style IDs with an
+  empty last field are shortened to the accession (`ref|XM_087251236.1|` becomes
+  `XM_087251236.1`), while IDs that end in a name stay whole (`sp|P04637|P53_HUMAN`);
 - built without it: BLAST+ reports internal IDs such as `gnl|BL_ORD_ID|157`, so blastkit
   uses the first word of the title instead.
 
