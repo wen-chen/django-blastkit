@@ -74,6 +74,7 @@ export BLASTKIT_TEST_BLAST_BIN_DIR=/path/to/ncbi-blast-2.17.0+/bin
 uv run pytest                 # tests needing BLAST+ are skipped when it is not found
 uvx nox                       # Python x Django test matrix
 node --test "tests/js/**/*.test.mjs"   # JavaScript unit tests (Node.js 22 or later)
+BLASTKIT_PERF_STRICT=1 uv run pytest tests/test_performance.py   # also check page render time
 ```
 
 ## Compatibility
