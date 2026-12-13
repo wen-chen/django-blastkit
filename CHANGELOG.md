@@ -23,6 +23,15 @@ release may contain incompatible changes; they are listed under "Upgrade notes".
   wide screens and folds away on narrow ones. Each query's hit table and alignments are
   collapsible, and the page remembers which parts the user closed. A "Copy link" button
   and the submission time were added to the summary.
+- Interactive hit tables: sort by any column (best first, reversed, then BLAST's
+  order), filter by e-value, identity, query cover and text, and select hits with
+  checkboxes. Long tables render only the rows near the viewport.
+- Alignments are loaded when they come into view and shown in batches of 25 hits, wrapped
+  to the available width, with identical, similar and different residues coloured
+  ("Color alignments" switch in the sidebar) and HSPs labelled a, b, c... Coordinates
+  and labels are left out when copying an alignment.
+- Selected hits are shared by the tables, the alignments and the sidebar, and kept when
+  the page is reloaded.
 - Graphics foundations for the coming result page graphics: e-value colour classes with
   light and dark theme colours (`--bk-*` CSS variables), axis scales and SVG/PNG export.
 

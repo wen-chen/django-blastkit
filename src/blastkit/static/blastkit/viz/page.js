@@ -1,8 +1,13 @@
 // Result page set-up: remembered sections, copy link, report data (spec v0.2 sections 2-5).
 
+import { QueryAlignments } from "./alignment.js";
 import { loadReport } from "./data.js";
-import { setupSidebar } from "./sidebar.js";
+import { Selection } from "./selection.js";
+import { setupDisplay, setupSelectionPanel, setupSidebar } from "./sidebar.js";
 import { jsonStore, SECTIONS_KEY, sectionOpen, withSection } from "./storage.js";
+import { HitTable } from "./table.js";
+
+const HIT_ANCHOR = /^query-(\d+)-hit-(\d+)(?:-[a-z]+)?$/;
 
 /** Collapsible parts remember their state per type, on every result page. */
 function setupSections(root, store) {
@@ -105,11 +110,60 @@ function loadData(root, data) {
   });
 }
 
-/** Features added in later steps register here: fn({root, data, report, sidebar}). */
+/** Features added in later steps register here: fn(context). */
 const features = [];
 
 export function addFeature(fn) {
   features.push(fn);
+}
+
+/** Open the parts around *target* and scroll to it. */
+function show(root, target) {
+  for (let node = target.parentElement; node && node !== root; node = node.parentElement) {
+    if (node.tagName === "DETAILS" && !node.open) node.open = true;
+  }
+  target.scrollIntoView();
+}
+
+/** Hit tables and alignment cards of every query, sharing one selection. */
+function setupHits(context) {
+  const { root, data, report } = context;
+  const selection = new Selection(jsonStore("sessionStorage"), data.job);
+  context.selection = selection;
+  context.alignments = [];
+  const reveal = async (qIndex, num, hash) => {
+    const alignments = context.alignments[qIndex];
+    let target = null;
+    try {
+      target = alignments ? await alignments.ensure(num) : null;
+    } catch {
+      // alignments not available: fall back to the server-rendered card, if any
+    }
+    target = target || document.getElementById(hash.slice(1));
+    if (!target) return;
+    history.pushState(null, "", hash);
+    show(root, document.getElementById(hash.slice(1)) || target);
+  };
+  context.reveal = reveal;
+  root.querySelectorAll("[data-bk-query-section]").forEach((section) => {
+    const qIndex = Number(section.dataset.bkQuerySection);
+    const query = report.queries[qIndex];
+    if (!query || !query.hits.length) return;
+    const options = { section, query, qIndex, data, report, selection, onReveal: reveal };
+    new HitTable(options);
+    context.alignments[qIndex] = new QueryAlignments(options);
+  });
+  setupSelectionPanel(root, selection);
+  setupDisplay(root, jsonStore("localStorage"));
+
+  // Links to cards that are not rendered yet: #query-2-hit-40 (and -b for an HSP).
+  const followHash = () => {
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    const match = HIT_ANCHOR.exec(id);
+    if (match && !document.getElementById(id)) reveal(Number(match[1]) - 1, Number(match[2]), `#${id}`);
+  };
+  window.addEventListener("hashchange", followHash);
+  followHash();
 }
 
 export function initResult(root) {
@@ -121,7 +175,9 @@ export function initResult(root) {
   const data = pageData();
   if (!data) return Promise.resolve(null);
   return loadData(root, data).then((report) => {
-    for (const feature of features) feature({ root, data, report, sidebar });
+    const context = { root, data, report, sidebar };
+    setupHits(context);
+    for (const feature of features) feature(context);
     return report;
   });
 }

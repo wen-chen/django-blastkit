@@ -29,7 +29,7 @@ from .results import Hsp, Report
 
 logger = logging.getLogger("blastkit")
 
-FORMAT = 1
+FORMAT = 2  # 2: raw score added to the HSP arrays
 VIEW_DIR = "view"
 META = "meta.json"
 REPORT = "report.json"
@@ -101,6 +101,7 @@ def _hsp_numbers(hsp: Hsp) -> list[Any]:
         hsp.hit_to,
         hsp.query_frame,
         hsp.hit_frame,
+        hsp.score,
     ]
 
 

@@ -3,6 +3,20 @@
   <details class="bk-sidebar-box" open data-bk-sidebar>
     <summary class="btn btn-sm btn-outline-secondary bk-sidebar-toggle">{% translate "Queries and downloads" %}</summary>
     {% include "blastkit/includes/query_nav.html" %}
+    <section class="bk-sidebar-selection mt-3" data-bk-selection aria-labelledby="bk-selection-title" hidden>
+      <h2 class="h6 d-flex justify-content-between align-items-center" id="bk-selection-title">
+        <span data-bk-selection-count aria-live="polite"></span>
+        <button type="button" class="btn btn-link btn-sm p-0" data-bk-selection-clear>{% translate "Clear" %}</button>
+      </h2>
+      <p class="small text-body-secondary mb-0" data-bk-selection-help>{% translate "Select hits in the table or the alignments to download them." %}</p>
+    </section>
+    <section class="bk-sidebar-display mt-3" data-bk-display hidden>
+      <h2 class="h6">{% translate "Display" %}</h2>
+      <div class="form-check small">
+        <input class="form-check-input" type="checkbox" id="bk-color-alignments" data-bk-color-toggle checked>
+        <label class="form-check-label" for="bk-color-alignments">{% translate "Color alignments" %}</label>
+      </div>
+    </section>
     <section class="bk-sidebar-downloads mt-3" aria-labelledby="bk-downloads-title">
       <h2 class="h6" id="bk-downloads-title">{% translate "Downloads" %}</h2>
       <div class="small text-body-secondary">{% translate "Reports" %}</div>

@@ -16,13 +16,13 @@ import {
   validateReport,
 } from "../../src/blastkit/static/blastkit/viz/data.js";
 
-//         bit    evalue  id  pos   gaps len qf  qt   hf   ht  qfr hfr
-const H1 = [180.5, 1e-50, 95, null, 2, 100, 1, 100, 201, 300, 1, 1];
-const H2 = [50.2, 1e-5, 40, null, 0, 50, 151, 200, 90, 41, 1, -1];
+//         bit    evalue  id  pos   gaps len qf  qt   hf   ht  qfr hfr score
+const H1 = [180.5, 1e-50, 95, null, 2, 100, 1, 100, 201, 300, 1, 1, 200];
+const H2 = [50.2, 1e-5, 40, null, 0, 50, 151, 200, 90, 41, 1, -1, 54];
 
 function report() {
   return {
-    format: 1,
+    format: 2,
     job: "x",
     program: "blastn",
     queries: [
@@ -39,14 +39,14 @@ function report() {
   };
 }
 
-test("validateReport accepts report.json format 1", () => {
+test("validateReport accepts report.json format 2", () => {
   assert.equal(validateReport(report()).queries.length, 2);
 });
 
 test("validateReport rejects broken data", () => {
   const cases = [
     null,
-    { format: 2, queries: [] },
+    { format: 1, queries: [] },
     { format: 1 },
     (() => { const r = report(); r.queries[1].index = 5; return r; })(),
     (() => { const r = report(); r.queries[0].hits[0].hsps = []; return r; })(),
@@ -65,7 +65,8 @@ test("ranges and strand", () => {
   assert.equal(isReverse(H2), true);
   assert.equal(hspObject(H1).bitScore, 180.5);
   assert.equal(hspObject(H1).hitFrame, 1);
-  assert.equal(Object.keys(HSP).length, 12);
+  assert.equal(Object.keys(HSP).length, 13);
+  assert.equal(hspObject(H1).score, 200);
 });
 
 test("coveredLength merges overlapping and adjacent intervals", () => {
