@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://www.biochen.org/django-blastkit/docs/
+    about: Installation, tutorial, settings, customization and deployment.
+  - name: Live demo
+    url: https://www.biochen.org/django-blastkit/blast/
+    about: Try django-blastkit in the browser.

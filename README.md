@@ -57,11 +57,13 @@ python manage.py blastkit_worker    # runs queued searches (or set "JOB_BACKEND"
 
 ## Documentation
 
-- [Installation in an existing Django site](https://github.com/wen-chen/django-blastkit/blob/main/docs/installation.md)
-- [Tutorial: a BLAST web server for your lab](https://github.com/wen-chen/django-blastkit/blob/main/docs/tutorial-biologists.md) (no Python needed)
-- [Settings reference](https://github.com/wen-chen/django-blastkit/blob/main/docs/settings.md)
-- [Customization: templates, hit links, styles](https://github.com/wen-chen/django-blastkit/blob/main/docs/customization.md)
-- [Deployment: worker service, cleanup](https://github.com/wen-chen/django-blastkit/blob/main/docs/deployment.md)
+The documentation for the latest release is at <https://www.biochen.org/django-blastkit/docs/>:
+
+- [Installation in an existing Django site](https://www.biochen.org/django-blastkit/docs/installation/)
+- [Tutorial: a BLAST web server for your lab](https://www.biochen.org/django-blastkit/docs/tutorial-biologists/) (no Python needed)
+- [Settings reference](https://www.biochen.org/django-blastkit/docs/settings/)
+- [Customization: templates, hit links, styles](https://www.biochen.org/django-blastkit/docs/customization/)
+- [Deployment: worker service, cleanup](https://www.biochen.org/django-blastkit/docs/deployment/)
 - [Example project](https://github.com/wen-chen/django-blastkit/tree/main/example)
 
 ## Development
@@ -71,6 +73,7 @@ uv sync
 export BLASTKIT_TEST_BLAST_BIN_DIR=/path/to/ncbi-blast-2.17.0+/bin
 uv run pytest                 # tests needing BLAST+ are skipped when it is not found
 uvx nox                       # Python x Django test matrix
+node --test tests/js/         # JavaScript unit tests (Node.js 22 or later)
 ```
 
 ## Compatibility

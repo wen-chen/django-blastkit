@@ -22,6 +22,15 @@ jobs:
       - run: uvx ruff check src tests example noxfile.py
       - run: uvx ruff format --check src tests example noxfile.py
 
+  js:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - run: node --test tests/js/
+
   test:
     runs-on: ubuntu-latest
     strategy:
@@ -101,3 +110,15 @@ jobs:
         run: |
           export BLASTKIT_TEST_BLAST_BIN_DIR="$HOME/blast/ncbi-blast-${BLAST_VERSION}+/bin"
           uv run --isolated --python 3.14 --with "django~=6.1.0" --with "psycopg[binary]" pytest -q
+
+  # The single check required by branch protection on main, so that adding or renaming
+  # matrix entries does not need a settings change.
+  ci-ok:
+    if: always()
+    needs: [lint, js, test, postgres]
+    runs-on: ubuntu-latest
+    steps:
+      - name: All CI jobs passed
+        run: |
+          echo '${{ toJSON(needs) }}'
+          [ "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}" = "false" ]

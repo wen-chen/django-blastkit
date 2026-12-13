@@ -1,0 +1,69 @@
+name: Bug report
+description: Something does not work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please do not paste private sequences, server paths you consider sensitive, or secrets (SECRET_KEY, passwords).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The query sequence (or a short test sequence), the database type, program and parameters, and the page or command you used.
+      placeholder: |
+        1. Configure a nucleotide database built with makeblastdb -parse_seqids
+        2. Search with blastn, preset "Normal"
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: errors
+    attributes:
+      label: Error messages and logs
+      description: Output of `python manage.py check`, the message on the page, and lines from the `blastkit` logger or the failed job in the Django admin.
+      render: text
+  - type: input
+    id: blastkit
+    attributes:
+      label: django-blastkit version
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: blast
+    attributes:
+      label: NCBI BLAST+ version
+      description: Output of `blastn -version`.
+      placeholder: "2.17.0+"
+    validations:
+      required: true
+  - type: input
+    id: django
+    attributes:
+      label: Django and Python versions
+      placeholder: "Django 5.2.19, Python 3.12"
+    validations:
+      required: true
+  - type: dropdown
+    id: backend
+    attributes:
+      label: Job backend
+      options: [worker, inline, not sure]
+  - type: dropdown
+    id: database
+    attributes:
+      label: Database engine
+      options: [SQLite, PostgreSQL, MySQL / MariaDB, other]
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: "Ubuntu 24.04"

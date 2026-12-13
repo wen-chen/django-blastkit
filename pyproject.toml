@@ -34,7 +34,7 @@ classifiers = [
 
 [project.urls]
 Homepage = "https://github.com/wen-chen/django-blastkit"
-Documentation = "https://github.com/wen-chen/django-blastkit/tree/main/docs"
+Documentation = "https://www.biochen.org/django-blastkit/docs/"
 Demo = "https://www.biochen.org/django-blastkit/"
 Changelog = "https://github.com/wen-chen/django-blastkit/blob/main/CHANGELOG.md"
 Issues = "https://github.com/wen-chen/django-blastkit/issues"
