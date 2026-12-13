@@ -45,6 +45,10 @@
   <div class="bk-layout">
     {% include "blastkit/includes/sidebar.html" %}
     <div class="bk-main">
+      <details class="bk-part" data-bk-section="statistics" hidden>
+        <summary><h2 class="h6 d-inline">{% translate "Statistics" %}</h2></summary>
+        <div data-bk-statistics></div>
+      </details>
       {% for query in report.queries %}
       {% include "blastkit/includes/query_section.html" with query_index=forloop.counter0 %}
       {% endfor %}

@@ -39,6 +39,11 @@ release may contain incompatible changes; they are listed under "Upgrade notes".
 - An HSP diagram on each hit's alignment card joins every HSP's query range to its hit
   range; minus-strand alignments cross over. Hovering shows the details; clicking jumps to
   the HSP.
+- A length distribution for each query (closed by default): hit lengths stacked by
+  e-value class, with the query length marked; it follows the hit table's filters.
+- A "Statistics" section for the whole report (closed by default): histograms of the
+  e-values, identities, HSPs per hit and query coverage per HSP and per hit, for all
+  queries or one of them, each with a data table.
 - Sequence downloads as FASTA: the full hit sequences (from the BLAST database with
   `blastdbcmd`), the aligned regions and the alignments, for one hit (buttons on each
   alignment card, and a "Sequence" window), the selected hits, the query in view or all
