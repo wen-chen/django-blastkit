@@ -44,6 +44,8 @@ jobs:
           name: dist
           path: dist/
       - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: false   # nothing to cache here; never restore caches when publishing
       - run: uv publish --trusted-publishing always
 
   publish-testpypi:
@@ -61,6 +63,8 @@ jobs:
           name: dist
           path: dist/
       - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: false   # nothing to cache here; never restore caches when publishing
       # --check-url skips files already on TestPyPI, so re-running the workflow is harmless.
       - run: >-
           uv publish --trusted-publishing always --publish-url https://test.pypi.org/legacy/
