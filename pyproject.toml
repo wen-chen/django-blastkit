@@ -33,8 +33,11 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/<owner>/django-blastkit"
-Changelog = "https://github.com/<owner>/django-blastkit/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/wen-chen/django-blastkit"
+Documentation = "https://github.com/wen-chen/django-blastkit/tree/main/docs"
+Demo = "https://www.biochen.org/django-blastkit/"
+Changelog = "https://github.com/wen-chen/django-blastkit/blob/main/CHANGELOG.md"
+Issues = "https://github.com/wen-chen/django-blastkit/issues"
 
 [dependency-groups]
 dev = [

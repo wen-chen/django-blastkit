@@ -1,6 +1,9 @@
 # django-blastkit
 
-> **Status: in development.** The first release, 0.1.0, is not published yet. The design documents are in [docs/planning/](docs/planning/) (in Chinese).
+[![PyPI](https://img.shields.io/pypi/v/django-blastkit)](https://pypi.org/project/django-blastkit/)
+[![Tests](https://github.com/wen-chen/django-blastkit/actions/workflows/test.yml/badge.svg)](https://github.com/wen-chen/django-blastkit/actions/workflows/test.yml)
+
+**Live demo:** <https://www.biochen.org/django-blastkit/>
 
 **A pluggable Django app that adds a modern NCBI BLAST+ search service to any Django site.**
 
@@ -25,7 +28,7 @@ Later releases will add SequenceServer-style visualisations (0.2) and further BL
 ## Quick start
 
 ```bash
-uv add django-blastkit
+uv add django-blastkit        # or: pip install django-blastkit
 ```
 
 ```python
@@ -54,12 +57,12 @@ python manage.py blastkit_worker    # runs queued searches (or set "JOB_BACKEND"
 
 ## Documentation
 
-- [Installation in an existing Django site](docs/installation.md)
-- [Tutorial: a BLAST web server for your lab](docs/tutorial-biologists.md) (no Python needed)
-- [Settings reference](docs/settings.md)
-- [Customization: templates, hit links, styles](docs/customization.md)
-- [Deployment: worker service, cleanup](docs/deployment.md)
-- [Example project](example/)
+- [Installation in an existing Django site](https://github.com/wen-chen/django-blastkit/blob/main/docs/installation.md)
+- [Tutorial: a BLAST web server for your lab](https://github.com/wen-chen/django-blastkit/blob/main/docs/tutorial-biologists.md) (no Python needed)
+- [Settings reference](https://github.com/wen-chen/django-blastkit/blob/main/docs/settings.md)
+- [Customization: templates, hit links, styles](https://github.com/wen-chen/django-blastkit/blob/main/docs/customization.md)
+- [Deployment: worker service, cleanup](https://github.com/wen-chen/django-blastkit/blob/main/docs/deployment.md)
+- [Example project](https://github.com/wen-chen/django-blastkit/tree/main/example)
 
 ## Development
 

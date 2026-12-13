@@ -7,6 +7,10 @@ release may contain incompatible changes; they are listed under "Upgrade notes".
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-13
+
+First release.
+
 ### Added
 
 - BLAST searches with blastn (megablast, dc-megablast, blastn, blastn-short), blastp
@@ -26,3 +30,6 @@ release may contain incompatible changes; they are listed under "Upgrade notes".
   CSS for the default template; vanilla JavaScript.
 - `blastkit_cleanup` and `blastkit_checkdb` commands; Django admin for jobs.
 - System checks for BLAST+, database files and settings.
+
+[Unreleased]: https://github.com/wen-chen/django-blastkit/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/wen-chen/django-blastkit/releases/tag/v0.1.0

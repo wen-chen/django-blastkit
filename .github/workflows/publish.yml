@@ -1,8 +1,11 @@
 name: Publish
 
+# Publishing a GitHub Release uploads to PyPI.
+# Running the workflow by hand (Actions > Publish > Run workflow) uploads to TestPyPI only.
 on:
   release:
     types: [published]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -27,9 +30,12 @@ jobs:
           path: dist/
 
   publish:
+    if: github.event_name == 'release'
     needs: build
     runs-on: ubuntu-latest
-    environment: pypi
+    environment:
+      name: pypi
+      url: https://pypi.org/project/django-blastkit/
     permissions:
       id-token: write
     steps:
@@ -39,3 +45,20 @@ jobs:
           path: dist/
       - uses: astral-sh/setup-uv@v6
       - run: uv publish --trusted-publishing always
+
+  publish-testpypi:
+    if: github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/project/django-blastkit/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: astral-sh/setup-uv@v6
+      - run: uv publish --trusted-publishing always --publish-url https://test.pypi.org/legacy/
