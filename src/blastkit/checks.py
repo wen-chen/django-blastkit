@@ -9,7 +9,7 @@ from django.conf import settings as django_settings
 from django.core.checks import Error, Warning, register
 
 from . import runner
-from .conf import JOB_BACKENDS, settings
+from .conf import JOB_BACKENDS, POSITIVE_INT_SETTINGS, settings
 from .databases import DATABASE_TYPES, Database, DatabaseConfigError
 from .links import get_callable
 
@@ -166,6 +166,15 @@ def check_settings(app_configs: Any = None, **kwargs: Any) -> list[Any]:
 
     for message in search_default_errors():
         messages.append(Error(message, id="blastkit.E007"))
+    for name in POSITIVE_INT_SETTINGS:
+        value = getattr(settings, name)
+        if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+            messages.append(
+                Error(
+                    f'BLASTKIT["{name}"] is {value!r}; it must be a positive whole number.',
+                    id="blastkit.E008",
+                )
+            )
     unknown = settings.unknown_keys()
     if unknown:
         messages.append(

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+import logging
 import re
 from functools import lru_cache
 
@@ -7,11 +9,13 @@ from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import redirect
 from django.template import engines
 from django.template.backends.django import DjangoTemplates
+from django.urls import reverse
+from django.utils.cache import patch_vary_headers
 from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
 
-from . import jobs, runner
+from . import jobs, runner, viewdata
 from .conf import settings
 from .databases import load_databases
 from .forms import SearchForm
@@ -19,6 +23,8 @@ from .models import Job
 from .programs import PRESETS, ParameterError, SearchParameters, programs_metadata
 
 _BLOCK_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+MAX_ALIGNMENT_HITS = 200  # hits per request to the alignments endpoint (spec v0.2 4.4)
+logger = logging.getLogger("blastkit")
 
 
 def _engine():
@@ -95,10 +101,142 @@ def job(request, job_id):
     job = _get_job(job_id)
     context = {"job": job, "database": _database_title(job), "parameters": _parameters(job)}
     if job.status == Job.Status.DONE:
-        context["report"] = jobs.load_report(job)
         context["download_formats"] = list(runner.DOWNLOAD_FORMATS)
+        try:
+            interactive = viewdata.ensure(job)
+        except viewdata.PrepareError:
+            # The page still works from the server-rendered part.
+            logger.exception("Preparing the view data of job %s failed", job.pk)
+            interactive = False
+        if not interactive and viewdata.is_too_large(job):
+            context["too_large"] = True
+            return render_page(request, "blastkit/result.html", context)
+        context.update(
+            report=jobs.load_report(job),
+            table_rows=settings.RESULT_TABLE_ROWS,
+            table_slice=f":{settings.RESULT_TABLE_ROWS}",
+            alignment_slice=f":{settings.RESULT_ALIGNMENTS}",
+        )
+        if interactive:
+            context["result_data"] = _result_page_data(job)
         return render_page(request, "blastkit/result.html", context)
     return render_page(request, "blastkit/job.html", context)
+
+
+def _result_page_data(job: Job) -> dict:
+    """Settings-dependent data for the result page scripts (spec v0.2 4.2)."""
+    alignments = reverse("blastkit:job_alignments", args=[job.pk, 0])
+    return {
+        "report": reverse("blastkit:job_report", args=[job.pk]),
+        "alignments": alignments[: -len("0.json")] + "{query}.json",
+        "database": {"key": job.database_key, "title": _database_title(job)},
+        "limits": {
+            "table_rows": settings.RESULT_TABLE_ROWS,
+            "alignments": settings.RESULT_ALIGNMENTS,
+            "overview_hits": settings.OVERVIEW_HITS,
+            "chord_top_hits": settings.CHORD_TOP_HITS,
+            "sequence_view_max_length": settings.SEQUENCE_VIEW_MAX_LENGTH,
+            "max_download_sequences": settings.MAX_DOWNLOAD_SEQUENCES,
+        },
+    }
+
+
+# -- data for the interactive result page (spec v0.2 section 4) ---------------------
+
+
+def _json_error(message: str, status: int, code: str) -> JsonResponse:
+    return JsonResponse({"error": message, "code": code}, status=status)
+
+
+def _accepts_gzip(request) -> bool:
+    for part in request.headers.get("Accept-Encoding", "").split(","):
+        coding, _sep, params = part.strip().partition(";")
+        if coding.strip().lower() not in ("gzip", "*"):
+            continue
+        quality = params.strip().replace(" ", "")
+        return quality not in ("q=0", "q=0.0", "q=0.00", "q=0.000")
+    return False
+
+
+def _json_file(request, path) -> HttpResponse:
+    compressed = path.with_name(path.name + ".gz")
+    if _accepts_gzip(request) and compressed.is_file():
+        response = HttpResponse(compressed.read_bytes(), content_type="application/json")
+        response["Content-Encoding"] = "gzip"
+    else:
+        response = HttpResponse(path.read_bytes(), content_type="application/json")
+    return _cacheable(response)
+
+
+def _cacheable(response: HttpResponse) -> HttpResponse:
+    # A finished job's results never change.
+    response["Cache-Control"] = "private, max-age=3600"
+    patch_vary_headers(response, ["Accept-Encoding"])
+    return response
+
+
+def _ready_job(job_id) -> Job | JsonResponse:
+    """The job, prepared for the data endpoints, or a JSON error response."""
+    try:
+        job = _get_job(job_id)
+    except Http404:
+        return _json_error(_("This search does not exist or has expired."), 404, "not_found")
+    if job.status != Job.Status.DONE:
+        return _json_error(_("This search has no results yet."), 409, "not_ready")
+    try:
+        interactive = viewdata.ensure(job)
+    except viewdata.PrepareError:
+        logger.exception("Preparing the view data of job %s failed", job.pk)
+        return _json_error(_("The results could not be processed."), 500, "error")
+    if not interactive:
+        return _json_error(
+            _("This result is too large to display. Please download it."), 409, "too_large"
+        )
+    return job
+
+
+@require_GET
+def job_report(request, job_id):
+    job = _ready_job(job_id)
+    if isinstance(job, JsonResponse):
+        return job
+    return _json_file(request, viewdata.report_path(job))
+
+
+def _int_param(request, name: str) -> int | None:
+    value = request.GET.get(name)
+    if value is None:
+        return None
+    if not value.isdigit():
+        raise ValueError(name)
+    return int(value)
+
+
+@require_GET
+def job_alignments(request, job_id, query):
+    job = _ready_job(job_id)
+    if isinstance(job, JsonResponse):
+        return job
+    path = viewdata.alignments_path(job, query)
+    if not path.is_file():
+        return _json_error(_("There is no such query in this search."), 404, "not_found")
+    try:
+        first, last = _int_param(request, "from"), _int_param(request, "to")
+    except ValueError as exc:
+        return _json_error(_("Invalid value for %(name)s.") % {"name": exc}, 400, "bad_request")
+    if first is None and last is None:
+        return _json_file(request, path)
+    first = 1 if first is None else first
+    last = first + MAX_ALIGNMENT_HITS - 1 if last is None else last
+    if last < first or last - first + 1 > MAX_ALIGNMENT_HITS:
+        return _json_error(
+            _("Request at most %(count)d hits at a time.") % {"count": MAX_ALIGNMENT_HITS},
+            400,
+            "bad_request",
+        )
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["hits"] = [hit for hit in data["hits"] if first <= hit["num"] <= last]
+    return _cacheable(JsonResponse(data))
 
 
 @never_cache

@@ -7,6 +7,27 @@ release may contain incompatible changes; they are listed under "Upgrade notes".
 
 ## [Unreleased]
 
+### Added
+
+- When a search finishes, its result is also prepared for the interactive result page:
+  compact data under `<job dir>/view/`, served by two new endpoints,
+  `job/<id>/report.json` and `job/<id>/alignments/<query>.json` (gzip-compressed for
+  browsers that accept it). Results of earlier versions are prepared when first viewed.
+- New settings `RESULT_TABLE_ROWS`, `RESULT_ALIGNMENTS`, `OVERVIEW_HITS`,
+  `CHORD_TOP_HITS`, `MAX_RESULT_BYTES`, `SEQUENCE_SCAN_MAX_BASES`,
+  `MAX_DOWNLOAD_SEQUENCES`, `SEQUENCE_TIMEOUT` and `SEQUENCE_VIEW_MAX_LENGTH`, and the
+  system check `blastkit.E008`.
+
+### Changed
+
+- The result page renders at most `RESULT_TABLE_ROWS` (50) hit table rows and the
+  alignments of `RESULT_ALIGNMENTS` (10) hits per query, with links to the full
+  downloads. A search with 500 hits per query now gives a page of about 0.5 MB instead
+  of 5 MB.
+- Results larger than `MAX_RESULT_BYTES` are offered as downloads only.
+- A search is marked as done only after its result page data is prepared; if that fails
+  the search fails with "The results could not be processed."
+
 ## [0.1.0] - 2026-12-13
 
 First release.

@@ -33,7 +33,31 @@ DEFAULTS: dict[str, Any] = {
     "CONTENT_BLOCK": "content",
     "LOAD_BOOTSTRAP": None,
     "WORKER_POLL_INTERVAL": 2,
+    # Result page (spec v0.2)
+    "RESULT_TABLE_ROWS": 50,  # hit table rows rendered by the server, per query
+    "RESULT_ALIGNMENTS": 10,  # hits whose alignments the server renders, per query
+    "OVERVIEW_HITS": 100,  # hits drawn in a graphic summary before "Show all"
+    "CHORD_TOP_HITS": 5,
+    "MAX_RESULT_BYTES": 100_000_000,  # larger BLAST JSON results are offered as downloads only
+    # Hit sequences (spec v0.2 section 9)
+    "SEQUENCE_SCAN_MAX_BASES": 50_000_000,
+    "MAX_DOWNLOAD_SEQUENCES": 5000,
+    "SEQUENCE_TIMEOUT": 30,
+    "SEQUENCE_VIEW_MAX_LENGTH": 10_000,
 }
+
+# Settings that must be positive whole numbers (check blastkit.E008).
+POSITIVE_INT_SETTINGS = (
+    "RESULT_TABLE_ROWS",
+    "RESULT_ALIGNMENTS",
+    "OVERVIEW_HITS",
+    "CHORD_TOP_HITS",
+    "MAX_RESULT_BYTES",
+    "SEQUENCE_SCAN_MAX_BASES",
+    "MAX_DOWNLOAD_SEQUENCES",
+    "SEQUENCE_TIMEOUT",
+    "SEQUENCE_VIEW_MAX_LENGTH",
+)
 
 JOB_BACKENDS = ("worker", "inline")
 

@@ -17,7 +17,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from . import links, runner
+from . import links, runner, viewdata
 from .conf import settings
 from .databases import Database, get_database
 from .models import Job
@@ -110,6 +110,8 @@ def _user_message(exc: Exception) -> str:
         return _("BLAST is not available on this server. Please contact the site administrator.")
     if isinstance(exc, (runner.BlastDatabaseError, DatabaseChangedError)):
         return _("The selected database is not available. Please contact the site administrator.")
+    if isinstance(exc, viewdata.PrepareError):
+        return _("The results could not be processed. Please contact the site administrator.")
     return _("The search failed. Please check your parameters or contact the site administrator.")
 
 
@@ -153,9 +155,14 @@ def execute(job_id) -> Job:
         if warnings.strip():
             job.stderr_path.write_text(warnings, encoding="utf-8")
         job.blast_version = _version_from_json(job.json_path)
+        _prepare_view(job)
     except runner.BlastError as exc:
         _write_stderr(job, exc.stderr)
         _fail(job, exc, exc.detail)
+        return job
+    except viewdata.PrepareError as exc:
+        logger.exception("Preparing the results of job %s failed", job.pk)
+        _fail(job, exc, f"Preparing the result page failed: {exc}")
         return job
     except Exception as exc:  # unexpected: still record it so the job does not hang
         logger.exception("BLAST job %s raised an unexpected error", job.pk)
@@ -166,6 +173,14 @@ def execute(job_id) -> Job:
     job.finished_at = timezone.now()
     job.save(update_fields=["status", "finished_at", "database_fingerprint", "blast_version"])
     return job
+
+
+def _prepare_view(job: Job) -> None:
+    """Write the result page data (spec v0.2 section 4). Too large results get none."""
+    try:
+        viewdata.prepare(job)
+    except viewdata.ResultTooLarge:
+        logger.info("Result of job %s is too large to display; downloads only.", job.pk)
 
 
 def _write_stderr(job: Job, stderr: str) -> None:
