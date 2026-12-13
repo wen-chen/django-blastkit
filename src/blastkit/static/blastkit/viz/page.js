@@ -4,8 +4,10 @@ import { QueryAlignments } from "./alignment.js";
 import { loadReport } from "./data.js";
 import { Selection } from "./selection.js";
 import { setupDisplay, setupSelectionPanel, setupSidebar } from "./sidebar.js";
+import { setupStatistics } from "./stats.js";
 import { jsonStore, SECTIONS_KEY, sectionOpen, withSection } from "./storage.js";
 import { setupDownloads } from "./downloads.js";
+import { LengthDistribution } from "./lengths.js";
 import { Overview } from "./overview.js";
 import { Tooltip } from "./svg.js";
 import { HitTable } from "./table.js";
@@ -155,10 +157,12 @@ function setupHits(context) {
     const query = report.queries[qIndex];
     if (!query || !query.hits.length) return;
     const options = { section, query, qIndex, data, report, selection, tooltip, onReveal: reveal };
-    new Overview(options); // before the table, which announces the hits to show
+    new Overview(options); // these two before the table, which announces the hits to show
+    new LengthDistribution(options);
     new HitTable(options);
     context.alignments[qIndex] = new QueryAlignments(options);
   });
+  setupStatistics(root, { data, report, tooltip });
   setupSelectionPanel(root, selection);
   setupDownloads(root, { data, report, selection, current: context.sidebar && context.sidebar.current() });
   setupDisplay(root, jsonStore("localStorage"));

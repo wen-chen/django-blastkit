@@ -257,6 +257,40 @@
   background: none;
 }
 
+/* Histograms (0.2) */
+.bk .bk-bar-bg {
+  fill: transparent;
+}
+
+.bk .bk-bar:hover .bk-bar-bg {
+  fill: var(--bs-tertiary-bg, #f1f3f5);
+}
+
+.bk .bk-bar-fill {
+  fill: var(--bk-evalue-3);
+}
+
+.bk .bk-grid-line {
+  stroke: var(--bs-border-color, #dee2e6);
+  stroke-width: 1;
+}
+
+.bk .bk-marker line {
+  stroke: var(--bs-body-color, #212529);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.bk .bk-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1rem 1.5rem;
+}
+
+.bk .bk-histogram-data summary {
+  color: var(--bs-secondary-color, #6c757d);
+}
+
 /* Sequence dialog and download lists (0.2) */
 .bk .bk-dialog {
   width: min(48rem, 95vw);

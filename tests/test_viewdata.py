@@ -405,6 +405,9 @@ class TestLayout:
         # The graphic summary is shown by the scripts only (hidden without JavaScript).
         assert html.count('data-bk-section="overview" hidden') == 3
         assert html.count("data-bk-overview") == 3
+        # Length distributions (closed by default) and the report statistics.
+        assert html.count('<details class="bk-part" data-bk-section="lengths" hidden>') == 3
+        assert html.count('data-bk-section="statistics" hidden') == 1
         assert "data-bk-selection " in html and "data-bk-display " in html
         assert "Select hits in the table or the alignments to download them." in html
         assert "data-bk-color-toggle checked" in html

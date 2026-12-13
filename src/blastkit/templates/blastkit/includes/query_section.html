@@ -11,6 +11,10 @@
     <summary><h3 class="h6 d-inline">{% translate "Graphic summary" %}</h3></summary>
     <div class="bk-graphic" data-bk-overview></div>
   </details>
+  <details class="bk-part" data-bk-section="lengths" hidden>
+    <summary><h3 class="h6 d-inline">{% translate "Length distribution" %}</h3></summary>
+    <div class="bk-graphic" data-bk-lengths></div>
+  </details>
   <details class="bk-part" open data-bk-section="hits">
     <summary><h3 class="h6 d-inline">{% translate "Hits" %}</h3></summary>
     {% include "blastkit/includes/hit_table.html" %}
