@@ -9,6 +9,7 @@ import gzip
 import json
 import re
 import subprocess
+import sys
 import time
 
 import pytest
@@ -87,6 +88,17 @@ def test_reference_size(large_job):
     assert 2_500 <= hsps <= 5_000
 
 
+def _coverage_active() -> bool:
+    """Line tracing slows blastkit's own code far more than the calibration workload.
+
+    CI runs the BLAST tests a second time without coverage, where the time is checked.
+    """
+    if sys.gettrace() is not None:
+        return True
+    monitoring = getattr(sys, "monitoring", None)
+    return monitoring is not None and monitoring.get_tool(monitoring.COVERAGE_ID) is not None
+
+
 def _seconds(func):
     start = time.perf_counter()
     func()
@@ -124,7 +136,8 @@ def test_result_page(client, large_job):
     )
     assert len(html) <= MAX_HTML_BYTES
     assert elements <= MAX_ELEMENTS
-    assert seconds / calibration <= MAX_RENDER_RATIO
+    if not _coverage_active():
+        assert seconds / calibration <= MAX_RENDER_RATIO
 
 
 def test_report_size(client, large_job):
