@@ -18,7 +18,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 from . import jobs, runner, viewdata
 from .conf import settings
 from .databases import load_databases
-from .forms import SearchForm
+from .forms import SearchForm, evalue_label
 from .models import Job
 from .programs import PRESETS, ParameterError, SearchParameters, programs_metadata
 
@@ -130,7 +130,11 @@ def _result_page_data(job: Job) -> dict:
     return {
         "report": reverse("blastkit:job_report", args=[job.pk]),
         "alignments": alignments[: -len("0.json")] + "{query}.json",
+        "job": str(job.pk),
+        "program": job.program,
+        "query_type": job.query_type,
         "database": {"key": job.database_key, "title": _database_title(job)},
+        "evalue_choices": [[v, evalue_label(v)] for v in settings.EVALUE_CHOICES],
         "limits": {
             "table_rows": settings.RESULT_TABLE_ROWS,
             "alignments": settings.RESULT_ALIGNMENTS,

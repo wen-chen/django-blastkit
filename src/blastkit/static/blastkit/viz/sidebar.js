@@ -94,3 +94,44 @@ export function setupSidebar(root) {
     },
   };
 }
+
+/** Pure. "3 hits selected" */
+export function selectionText(count) {
+  if (!count) return "No hits selected";
+  return `${count} hit${count === 1 ? "" : "s"} selected`;
+}
+
+/** The "Selected" part of the sidebar. */
+export function setupSelectionPanel(root, selection) {
+  const panel = root.querySelector("[data-bk-selection]");
+  if (!panel) return;
+  const count = panel.querySelector("[data-bk-selection-count]");
+  const clear = panel.querySelector("[data-bk-selection-clear]");
+  const help = panel.querySelector("[data-bk-selection-help]");
+  const update = () => {
+    count.textContent = selectionText(selection.size);
+    clear.disabled = selection.size === 0;
+    help.hidden = selection.size > 0;
+  };
+  clear.addEventListener("click", () => selection.clear());
+  selection.subscribe(update);
+  panel.hidden = false;
+  update();
+}
+
+export const COLOR_KEY = "blastkit:color-alignments";
+
+/** The "Color alignments" switch; the choice is remembered. */
+export function setupDisplay(root, store) {
+  const panel = root.querySelector("[data-bk-display]");
+  if (!panel) return;
+  const toggle = panel.querySelector("[data-bk-color-toggle]");
+  const apply = () => root.classList.toggle("bk-plain", !toggle.checked);
+  toggle.checked = store.get(COLOR_KEY, true) !== false;
+  toggle.addEventListener("change", () => {
+    store.set(COLOR_KEY, toggle.checked);
+    apply();
+  });
+  panel.hidden = false;
+  apply();
+}

@@ -100,7 +100,8 @@ class TestPrepare:
         assert set(hit) == {"num", "id", "description", "length", "url", "hsps"}
         assert hit["url"] == f"/transcript/{hit['id']}/"
         hsp = hit["hsps"][0]
-        assert len(hsp) == 12
+        assert len(hsp) == 13
+        assert hsp[12] > hsp[0]  # raw score, larger than the bit score for blastn
         bit_score, evalue, identity, positive, _gaps, align_len = hsp[:6]
         assert bit_score > 0 and evalue >= 0 and 0 < identity <= align_len
         assert positive is None  # not reported by blastn
@@ -338,6 +339,8 @@ class TestResultPage:
         assert data["alignments"] == f"/blast/job/{done_job.pk}/alignments/{{query}}.json"
         assert data["database"] == {"key": "nucl", "title": "Synthetic transcripts"}
         assert data["limits"]["table_rows"] == 50 and data["limits"]["overview_hits"] == 100
+        assert data["program"] == "blastn" and data["job"] == str(done_job.pk)
+        assert [10, "10"] in data["evalue_choices"] and [0.001, "0.001"] in data["evalue_choices"]
 
     def test_server_rendering_limits(self, client, worker_backend, blastkit_settings):
         blastkit_settings(RESULT_TABLE_ROWS=20, RESULT_ALIGNMENTS=3)
@@ -395,6 +398,21 @@ class TestLayout:
         assert "Submitted:" in html
         assert "data-bk-load-error" in html
 
+    def test_script_hooks(self, client, done_job):
+        """Elements the M3 scripts attach to (spec v0.2 sections 6, 8, 10)."""
+        html = client.get(f"/blast/job/{done_job.pk}/").content.decode()
+        assert html.count("data-bk-table") == 3 and html.count("data-bk-alignments") == 3
+        assert "data-bk-selection " in html and "data-bk-display " in html
+        assert "Select hits in the table or the alignments to download them." in html
+        assert "data-bk-color-toggle checked" in html
+
+    def test_server_notes_mention_javascript(self, client, worker_backend, blastkit_settings):
+        blastkit_settings(RESULT_TABLE_ROWS=20, RESULT_ALIGNMENTS=3)
+        job = finish(submit(), many_hits(60))
+        html = client.get(f"/blast/job/{job.pk}/").content.decode()
+        assert html.count("data-bk-server-note") == 2
+        assert "Download the hit table or enable JavaScript to see all of them." in html
+
     def test_query_filter_for_many_queries(self, client, worker_backend):
         text = "".join(f">q{i}\nACGTACGTACGTACGTACGT\n" for i in range(9))
         job = finish(submit(query=text), _empty_result([f"q{i}" for i in range(9)]))
@@ -424,3 +442,12 @@ class TestChecks:
 
     def test_defaults_valid(self):
         assert not [m for m in run_checks() if m.id == "blastkit.E008"]
+
+
+def test_js_alignment_fixtures_are_current():
+    """tests/js/fixtures/alignments.json matches the server's layout (regenerate if not)."""
+    from tests import js_fixtures
+
+    assert js_fixtures.FIXTURE.read_text() == js_fixtures.render(), (
+        "Run: uv run python -m tests.js_fixtures"
+    )

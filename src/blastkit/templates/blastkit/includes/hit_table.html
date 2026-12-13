@@ -1,5 +1,5 @@
 {% load i18n blastkit %}
-<div class="table-responsive">
+<div class="table-responsive" data-bk-table>
   <table class="table table-sm table-hover align-middle bk-hits">
     <thead>
       <tr>
@@ -30,8 +30,8 @@
   </table>
 </div>
 {% if query.hits|length > table_rows %}
-<p class="small text-body-secondary bk-more-hits">
-  {% blocktranslate with shown=table_rows total=query.hits|length %}Showing the first {{ shown }} of {{ total }} hits. Download the hit table to see all of them.{% endblocktranslate %}
+<p class="small text-body-secondary bk-more-hits" data-bk-server-note>
+  {% blocktranslate with shown=table_rows total=query.hits|length %}Showing the first {{ shown }} of {{ total }} hits. Download the hit table or enable JavaScript to see all of them.{% endblocktranslate %}
   <a href="{% url 'blastkit:download' job.pk 'tsv' %}">{% translate "Hit table (TSV)" %}</a>
 </p>
 {% endif %}

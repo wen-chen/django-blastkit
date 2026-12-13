@@ -1,6 +1,6 @@
 // Reading report.json (spec v0.2 section 4.2). Pure functions except loadReport().
 
-export const FORMAT = 1;
+export const FORMAT = 2;
 
 /** Positions in an HSP array of report.json. */
 export const HSP = Object.freeze({
@@ -16,8 +16,9 @@ export const HSP = Object.freeze({
   hitTo: 9,
   queryFrame: 10,
   hitFrame: 11,
+  score: 12,
 });
-const HSP_LENGTH = 12;
+const HSP_LENGTH = 13;
 
 export class ReportError extends Error {}
 
