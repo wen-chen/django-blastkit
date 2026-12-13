@@ -15,4 +15,15 @@ urlpatterns = [
         views.job_alignments,
         name="job_alignments",
     ),
+    path(
+        "job/<uuid:job_id>/sequences/<str:kind>/",
+        views.sequences,
+        name="sequences",
+    ),
+    path(
+        "job/<uuid:job_id>/sequence/<int:query>/<int:hit>/",
+        views.sequence,
+        name="sequence",
+    ),
+    path("job/<uuid:job_id>/alignment-fasta/", views.alignment_fasta, name="alignment_fasta"),
 ]

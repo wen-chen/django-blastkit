@@ -39,6 +39,14 @@ release may contain incompatible changes; they are listed under "Upgrade notes".
 - An HSP diagram on each hit's alignment card joins every HSP's query range to its hit
   range; minus-strand alignments cross over. Hovering shows the details; clicking jumps to
   the HSP.
+- Sequence downloads as FASTA: the full hit sequences (from the BLAST database with
+  `blastdbcmd`), the aligned regions and the alignments, for one hit (buttons on each
+  alignment card, and a "Sequence" window), the selected hits, the query in view or all
+  queries (sidebar). Databases built without `-parse_seqids` are supported up to
+  `SEQUENCE_SCAN_MAX_BASES`; a new database option `"sequences": False` turns full
+  sequences off. `blastkit_checkdb` reports which way a database supports them.
+- "Full table (TSV)" download: 26 columns with a header row, including titles, lengths,
+  frames, strands, query cover and positives.
 - E-value colour classes with light and dark theme colours (`--bk-*` CSS variables), and
   SVG/PNG export buttons on every graphic.
 

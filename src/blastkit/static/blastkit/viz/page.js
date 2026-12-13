@@ -5,6 +5,7 @@ import { loadReport } from "./data.js";
 import { Selection } from "./selection.js";
 import { setupDisplay, setupSelectionPanel, setupSidebar } from "./sidebar.js";
 import { jsonStore, SECTIONS_KEY, sectionOpen, withSection } from "./storage.js";
+import { setupDownloads } from "./downloads.js";
 import { Overview } from "./overview.js";
 import { Tooltip } from "./svg.js";
 import { HitTable } from "./table.js";
@@ -159,6 +160,7 @@ function setupHits(context) {
     context.alignments[qIndex] = new QueryAlignments(options);
   });
   setupSelectionPanel(root, selection);
+  setupDownloads(root, { data, report, selection, current: context.sidebar && context.sidebar.current() });
   setupDisplay(root, jsonStore("localStorage"));
 
   // Links to cards that are not rendered yet: #query-2-hit-40 (and -b for an HSP).

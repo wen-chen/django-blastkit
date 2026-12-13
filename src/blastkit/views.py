@@ -5,7 +5,7 @@ import logging
 import re
 from functools import lru_cache
 
-from django.http import FileResponse, Http404, HttpResponse, JsonResponse
+from django.http import FileResponse, Http404, HttpResponse, JsonResponse, StreamingHttpResponse
 from django.shortcuts import redirect
 from django.template import engines
 from django.template.backends.django import DjangoTemplates
@@ -15,9 +15,9 @@ from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
 
-from . import jobs, runner, viewdata
+from . import downloads, jobs, runner, viewdata
 from .conf import settings
-from .databases import load_databases
+from .databases import get_database, load_databases
 from .forms import SearchForm, evalue_label
 from .models import Job
 from .programs import PRESETS, ParameterError, SearchParameters, programs_metadata
@@ -112,21 +112,41 @@ def job(request, job_id):
         if not interactive and viewdata.is_too_large(job):
             context["too_large"] = True
             return render_page(request, "blastkit/result.html", context)
+        mode, reason = _sequence_mode(job)
         context.update(
             report=jobs.load_report(job),
+            sequence_mode=mode,
+            sequence_reason=reason,
             table_rows=settings.RESULT_TABLE_ROWS,
             table_slice=f":{settings.RESULT_TABLE_ROWS}",
             alignment_slice=f":{settings.RESULT_ALIGNMENTS}",
         )
         if interactive:
-            context["result_data"] = _result_page_data(job)
+            context["result_data"] = _result_page_data(job, mode, reason)
         return render_page(request, "blastkit/result.html", context)
     return render_page(request, "blastkit/job.html", context)
 
 
-def _result_page_data(job: Job) -> dict:
+def _sequence_mode(job: Job) -> tuple[str, str]:
+    """Whether full hit sequences can be downloaded for *job*, and why not."""
+    database = get_database(job.database_key)
+    if (
+        database is None
+        or not database.exists()
+        or database.fingerprint() != job.database_fingerprint
+    ):
+        return downloads.NONE, _(
+            "The database has changed since this search was run, so full sequences are no "
+            "longer available."
+        )
+    mode = downloads.sequence_mode(database)
+    return mode, downloads.mode_reason(database, mode)
+
+
+def _result_page_data(job: Job, mode: str, reason: str) -> dict:
     """Settings-dependent data for the result page scripts (spec v0.2 4.2)."""
     alignments = reverse("blastkit:job_alignments", args=[job.pk, 0])
+    single = reverse("blastkit:sequence", args=[job.pk, 0, 0])
     return {
         "report": reverse("blastkit:job_report", args=[job.pk]),
         "alignments": alignments[: -len("0.json")] + "{query}.json",
@@ -135,6 +155,14 @@ def _result_page_data(job: Job) -> dict:
         "query_type": job.query_type,
         "database": {"key": job.database_key, "title": _database_title(job)},
         "evalue_choices": [[v, evalue_label(v)] for v in settings.EVALUE_CHOICES],
+        "sequences": {
+            "mode": mode,
+            "reason": reason,
+            "full": reverse("blastkit:sequences", args=[job.pk, "full"]),
+            "aligned": reverse("blastkit:sequences", args=[job.pk, "aligned"]),
+            "alignments": reverse("blastkit:alignment_fasta", args=[job.pk]),
+            "single": single[: -len("0/0/")] + "{query}/{hit}/",
+        },
         "limits": {
             "table_rows": settings.RESULT_TABLE_ROWS,
             "alignments": settings.RESULT_ALIGNMENTS,
@@ -266,11 +294,103 @@ def download(request, job_id, fmt):
             status=409,
         )
     _outfmt, extension, content_type = runner.DOWNLOAD_FORMATS[fmt]
-    filename = f"blast-{job.program}-{str(job.pk)[:8]}.{extension}"
+    kind, _dot, suffix = extension.rpartition(".")  # "full.tsv" -> "-full.tsv"
+    filename = f"blast-{job.program}-{str(job.pk)[:8]}{'-' + kind if kind else ''}.{suffix}"
     response = FileResponse(
         path.open("rb"), as_attachment=True, filename=filename, content_type=content_type
     )
     return response
+
+
+# -- sequences and alignments as FASTA (spec v0.2 section 9) ---------------------------
+
+SEQUENCE_KINDS = {"full": "sequences", "aligned": "aligned"}
+
+
+def _download_error(request, job: Job, exc: downloads.DownloadError):
+    return render_page(
+        request,
+        "blastkit/message.html",
+        {"job": job, "title": _("Download not available"), "message": str(exc)},
+        status=exc.status,
+    )
+
+
+def _selection(request, job: Job):
+    """The hits named by the request and a file name part for them."""
+    params = request.POST if request.method == "POST" else request.GET
+    report = downloads.load_report(job)
+    selected = downloads.select(
+        report, scope=params.get("scope"), query=params.get("query"), hits=params.get("hits")
+    )
+    if params.get("hits") and len(selected) == 1:
+        part = f"-q{selected[0].query + 1}-hit{selected[0].hit['num']}"
+    elif params.get("hits"):
+        part = "-selected"
+    elif params.get("scope") == "query":
+        part = f"-q{selected[0].query + 1}"
+    else:
+        part = ""
+    return selected, part
+
+
+def _fasta_response(lines, filename: str, attachment: bool = True) -> StreamingHttpResponse:
+    response = StreamingHttpResponse(lines, content_type="text/plain; charset=utf-8")
+    if attachment:
+        response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    return response
+
+
+def _done_job(job_id) -> Job:
+    job = _get_job(job_id)
+    if job.status != Job.Status.DONE:
+        raise downloads.DownloadError(_("This search has no results."), 409)
+    return job
+
+
+@require_http_methods(["GET", "POST"])
+def sequences(request, job_id, kind):
+    if kind not in SEQUENCE_KINDS:
+        raise Http404
+    job = _get_job(job_id)
+    try:
+        _done_job(job_id)
+        selected, part = _selection(request, job)
+        if kind == "full":
+            lines = downloads.full_sequences(job, selected)
+        else:
+            lines = downloads.aligned_regions(job, selected)
+    except downloads.DownloadError as exc:
+        return _download_error(request, job, exc)
+    name = f"blast-{job.program}-{str(job.pk)[:8]}{part}-{SEQUENCE_KINDS[kind]}.fa"
+    return _fasta_response(lines, name)
+
+
+@require_http_methods(["GET", "POST"])
+def alignment_fasta(request, job_id):
+    job = _get_job(job_id)
+    try:
+        _done_job(job_id)
+        selected, part = _selection(request, job)
+    except downloads.DownloadError as exc:
+        return _download_error(request, job, exc)
+    name = f"blast-{job.program}-{str(job.pk)[:8]}{part}-alignments.fa"
+    return _fasta_response(downloads.alignment_fasta(job, selected), name)
+
+
+@require_GET
+def sequence(request, job_id, query, hit):
+    """One hit's full sequence: plain text for the "Sequence" dialog, or a download."""
+    job = _get_job(job_id)
+    try:
+        _done_job(job_id)
+        report = downloads.load_report(job)
+        selected = downloads.select(report, hits=f"{query}.{hit}")
+        lines = downloads.full_sequences(job, selected)
+    except downloads.DownloadError as exc:
+        return HttpResponse(str(exc), status=exc.status, content_type="text/plain; charset=utf-8")
+    name = f"blast-{job.program}-{str(job.pk)[:8]}-q{query + 1}-hit{hit}.fa"
+    return _fasta_response(lines, name, attachment=request.GET.get("download") == "1")
 
 
 def _database_title(job: Job) -> str:

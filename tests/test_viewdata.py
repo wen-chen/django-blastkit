@@ -97,7 +97,7 @@ class TestPrepare:
         assert first["index"] == 0 and first["anchor"] == "query-1"
         assert first["id"] == done_job.queries[0][0]
         hit = first["hits"][0]
-        assert set(hit) == {"num", "id", "description", "length", "url", "hsps"}
+        assert set(hit) == {"num", "id", "description", "length", "url", "seqid", "hsps"}
         assert hit["url"] == f"/transcript/{hit['id']}/"
         hsp = hit["hsps"][0]
         assert len(hsp) == 13

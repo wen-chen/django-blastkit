@@ -24,7 +24,8 @@ DATABASE_TYPES = (NUCLEOTIDE, PROTEIN)
 KEY_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 
 _REQUIRED = ("key", "title", "path", "type")
-_ALLOWED = (*_REQUIRED, "description", "hit_url", "example", "default")
+_ALLOWED = (*_REQUIRED, "description", "hit_url", "example", "default", "sequences")
+SEQUENCES_AUTO = "auto"
 
 
 class DatabaseConfigError(ValueError):
@@ -41,6 +42,7 @@ class Database:
     hit_url: Any = None
     example: Any = None
     default: bool = False
+    sequences: str | bool = SEQUENCES_AUTO  # "auto", or False: no full sequence downloads
     extra: dict = field(default_factory=dict, compare=False, repr=False)
 
     @classmethod
@@ -67,6 +69,11 @@ class Database:
             raise DatabaseConfigError(
                 f"Database {key!r} has type {config['type']!r}; expected 'nucleotide' or 'protein'."
             )
+        sequences = config.get("sequences", SEQUENCES_AUTO)
+        if sequences is not False and sequences != SEQUENCES_AUTO:
+            raise DatabaseConfigError(
+                f"Database {key!r} has sequences={sequences!r}; expected 'auto' or False."
+            )
         return cls(
             key=key,
             title=str(config["title"]),
@@ -76,6 +83,7 @@ class Database:
             hit_url=config.get("hit_url"),
             example=config.get("example"),
             default=bool(config.get("default", False)),
+            sequences=sequences,
         )
 
     # -- files -----------------------------------------------------------------

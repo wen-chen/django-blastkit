@@ -2,6 +2,7 @@
 // The layout functions are pure and follow blastkit.results.Hsp.blocks() exactly.
 
 import { HSP } from "./data.js";
+import { cardActions } from "./downloads.js";
 import { drawHitmap } from "./hitmap.js";
 import { frameLabel, hspLabel, strandLabel } from "./labels.js";
 import { formatEvalue } from "./scale.js";
@@ -198,6 +199,7 @@ export class QueryAlignments {
     this.tooltip = tooltip;
     this.onReveal = onReveal;
     this.jobId = data.job;
+    this.data = data;
     this.cardHits = new WeakMap(); // card -> hit
     this.section = section;
     this.query = query;
@@ -359,7 +361,12 @@ export class QueryAlignments {
           hit.description ? [" ", h("span", { class: "fw-normal" }, hit.description)] : null
         )
       ),
-      h("div", { class: "small text-body-secondary mb-2" }, `Length: ${hit.length}`),
+      h(
+        "div",
+        { class: "small text-body-secondary mb-2 d-flex flex-wrap gap-3" },
+        h("span", {}, `Length: ${hit.length}`),
+        cardActions({ data: this.data, qIndex: this.qIndex, hit })
+      ),
       h("div", { "data-bk-hitmap": "" }),
       hsps,
       h("a", { class: "small", href: `#${this.query.anchor}` }, "Back to the hit table")

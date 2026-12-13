@@ -7,7 +7,11 @@
     <span class="font-monospace">{% if hit.url %}<a href="{{ hit.url }}" target="_blank" rel="noopener">{{ hit.id }}</a>{% else %}{{ hit.id }}{% endif %}</span>
     {% if hit.description %}<span class="fw-normal">{{ hit.description }}</span>{% endif %}
   </h4>
-  <div class="small text-body-secondary mb-2">{% translate "Length" %}: {{ hit.length }}</div>
+  <div class="small text-body-secondary mb-2 d-flex flex-wrap gap-3">
+    <span>{% translate "Length" %}: {{ hit.length }}</span>
+    {% if sequence_mode and sequence_mode != "none" %}<a href="{% url 'blastkit:sequence' job.pk query_index hit.num %}?download=1">{% translate "FASTA" %}</a>{% endif %}
+    <a href="{% url 'blastkit:alignment_fasta' job.pk %}?hits={{ query_index }}.{{ hit.num }}">{% translate "Alignment" %}</a>
+  </div>
   {% for hsp in hit.hsps %}
   <div class="bk-hsp{% if not forloop.first %} mt-3 pt-3 border-top{% endif %}">
     <ul class="list-inline small mb-2">

@@ -110,15 +110,32 @@ Each entry of `DATABASES` is a dictionary:
 | `hit_url` | no | Link for each hit: a format string or the dotted path of a function. See [customization.md](customization.md#linking-hits-to-your-pages). |
 | `example` | no | Example query for the "Use example" button: a FASTA file path or the sequence text. |
 | `default` | no | `True` to pre-select this database (at most one per type). |
+| `sequences` | no | `"auto"` (the default) offers the full hit sequences for download when the database allows it; `False` never offers them, for example when the data may not be redistributed. Aligned regions and alignments are always offered. |
 
 Users only ever choose a database `key`; paths never come from user input.
+
+### Full sequence downloads
+
+Users can download the complete sequences of hits (one at a time, selected, per query or
+all) as FASTA. blastkit fetches them with `blastdbcmd`, in one of three ways depending on
+how the database was built; `python manage.py blastkit_checkdb <database>` reports which:
+
+| Mode | When | How |
+|---|---|---|
+| direct | Built with `makeblastdb -parse_seqids` | `blastdbcmd` fetches the hits by ID. Fast for any database size. |
+| scan | Built without `-parse_seqids`, and at most `SEQUENCE_SCAN_MAX_BASES` letters | `blastdbcmd` reads the whole database and blastkit keeps the hits; the output is in database order. |
+| none | Larger databases without `-parse_seqids`, or `"sequences": False` | No full sequences; the aligned regions can still be downloaded. Rebuild with `-parse_seqids` to offer them. |
+
+The mode is cached (Django cache) per database and is detected again when the database
+files change. A download of the full sequences after the database has changed is
+refused with a message asking the user to run the search again.
 
 ## System checks
 
 | ID | Meaning |
 |---|---|
 | `blastkit.E001` | `DATABASES` is empty. |
-| `blastkit.E002` | A database entry is invalid (duplicate or invalid key, missing keys, wrong type, several defaults of one type). |
+| `blastkit.E002` | A database entry is invalid (duplicate or invalid key, missing keys, wrong type, several defaults of one type, `sequences` other than `"auto"` or `False`). |
 | `blastkit.E003` | Database files not found. |
 | `blastkit.E004` | BLAST+ programs not found, or `blastn -version` fails. |
 | `blastkit.E005` | `JOB_DIR` is inside a publicly served directory. |

@@ -8,7 +8,8 @@ from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
 
-from blastkit import runner
+from blastkit import downloads, runner
+from blastkit.conf import settings
 from blastkit.databases import NUCLEOTIDE, PROTEIN, Database
 from blastkit.sequences import NUCLEOTIDE_LETTERS, PROTEIN_LETTERS, detect_type
 
@@ -226,6 +227,24 @@ class Command(BaseCommand):
             write(
                 "Built without -parse_seqids; blastkit takes hit IDs from the first word of each "
                 "title."
+            )
+        mode = downloads.mode_for(info)
+        if mode == downloads.DIRECT:
+            write("Full sequence download: direct (blastdbcmd fetches the hits by ID).")
+        elif mode == downloads.SCAN:
+            write(
+                "Full sequence download: scan (no ID index; blastdbcmd reads the whole "
+                f"database, which is within SEQUENCE_SCAN_MAX_BASES = "
+                f"{settings.SEQUENCE_SCAN_MAX_BASES:,})."
+            )
+        else:
+            write(
+                self.style.WARNING(
+                    "Full sequence download: none (no ID index and larger than "
+                    f"SEQUENCE_SCAN_MAX_BASES = {settings.SEQUENCE_SCAN_MAX_BASES:,}). Users can "
+                    "still download the aligned regions. Rebuild with -parse_seqids to offer "
+                    "full sequences."
+                )
             )
         write(self.style.SUCCESS("The database can be opened."))
 
