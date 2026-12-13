@@ -28,6 +28,35 @@ python manage.py collectstatic --noinput
 
 Run it again after every blastkit upgrade.
 
+### Browser caching
+
+The result page scripts are ES modules that import each other (`blastkit.js` loads
+`viz/page.js`, which imports `viz/data.js`, ...). If your web server lets browsers cache
+static files, use file names with content hashes, so an upgrade never mixes new and
+cached old files. Django rewrites module imports to the hashed names when
+`support_js_module_import_aggregation` is on (Django 4.2 and later):
+
+```python
+# yoursite/storage.py
+from django.contrib.staticfiles.storage import ManifestStaticFilesStorage
+
+
+class StaticStorage(ManifestStaticFilesStorage):
+    support_js_module_import_aggregation = True
+```
+
+```python
+# settings.py
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "yoursite.storage.StaticStorage"},
+}
+```
+
+With plain `ManifestStaticFilesStorage` only `blastkit.js` gets a hashed name and the
+modules it imports do not, so cached copies of them can outlive an upgrade. Without
+hashed names, keep the cache time of `/static/` short.
+
 ## 3. Worker service
 
 Create `/etc/systemd/system/mysite-blastkit.service`:

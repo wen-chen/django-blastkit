@@ -1,0 +1,50 @@
+"""The static files work with hashed names (docs/deployment.md, "Browser caching")."""
+
+import re
+from pathlib import Path
+
+from django.contrib.staticfiles.storage import ManifestStaticFilesStorage
+from django.core.management import call_command
+
+STATIC = Path(__file__).resolve().parent.parent / "src" / "blastkit" / "static" / "blastkit"
+
+
+class StaticStorage(ManifestStaticFilesStorage):
+    support_js_module_import_aggregation = True
+
+
+def test_every_module_import_is_rewritten(settings, tmp_path):
+    settings.STATIC_ROOT = tmp_path
+    settings.STORAGES = {
+        **settings.STORAGES,
+        "staticfiles": {"BACKEND": "tests.test_static.StaticStorage"},
+    }
+    call_command("collectstatic", interactive=False, verbosity=0)
+
+    hashed = [
+        p
+        for p in (tmp_path / "blastkit").rglob("*.js")
+        if re.search(r"\.[0-9a-f]{12}\.js$", p.name)
+    ]
+    sources = list(STATIC.rglob("*.js"))
+    assert len(hashed) == len(sources)
+    for path in hashed:
+        text = path.read_text()
+        imports = re.findall(r'(?:from |import\()"(\.[^"]+)"', text)
+        for url in imports:
+            assert re.search(r"\.[0-9a-f]{12}\.js$", url), f"{path.name}: {url} not hashed"
+            assert (path.parent / url).resolve().is_file(), f"{path.name}: {url} missing"
+    # Every source module that imports others gets rewritten.
+    importing = [p for p in sources if re.search(r'from "\./|import\("\./', p.read_text())]
+    assert importing
+
+
+def test_imports_use_the_rewritable_form():
+    """Django only rewrites `import ... from "./x.js";` and `import("./x.js")`."""
+    for path in STATIC.rglob("*.js"):
+        for line in path.read_text().splitlines():
+            stripped = line.strip()
+            if stripped.startswith("import ") and " from " in stripped:
+                assert re.search(r' from "\./[\w/.-]+\.js";$', stripped), f"{path.name}: {line}"
+            if "import(" in stripped and not stripped.startswith("//"):
+                assert re.search(r'import\("\./[\w/.-]+\.js"\)', stripped), f"{path.name}: {line}"

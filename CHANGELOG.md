@@ -47,6 +47,10 @@ release may contain incompatible changes; they are listed under "Upgrade notes".
 
 ### Upgrade notes
 
+- The result page scripts are ES modules that import each other. If browsers cache your
+  static files, use hashed file names with `support_js_module_import_aggregation`; see
+  "Browser caching" in the deployment guide.
+
 - Sites that override `blastkit/result.html`, `includes/query_nav.html`,
   `includes/hit_table.html` or `includes/alignment.html` should compare them with the new
   templates. The result page now uses `includes/sidebar.html` and
