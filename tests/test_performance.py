@@ -12,6 +12,7 @@ import subprocess
 import time
 
 import pytest
+from django.template import Context, Template
 
 from blastkit import jobs, viewdata
 from blastkit.databases import get_database
@@ -26,7 +27,11 @@ pytestmark = [pytest.mark.django_db, pytest.mark.blast]
 # Spec v0.2 section 5.1 targets, plus 50%.
 MAX_HTML_BYTES = 1_500_000
 MAX_ELEMENTS = 37_500
-MAX_RENDER_SECONDS = 0.45
+MAX_RENDER_SECONDS = 0.45  # on a developer machine; see _calibration()
+# CI machines are slower and vary, so the timing check compares the page with a fixed
+# template workload measured alternately in the same run. The page takes about 2.0 times
+# the calibration (68 ms against 34 ms on a developer machine); the limit adds 50%.
+MAX_RENDER_RATIO = 3.0
 MAX_REPORT_GZ_BYTES = 450_000
 
 
@@ -82,23 +87,44 @@ def test_reference_size(large_job):
     assert 2_500 <= hsps <= 5_000
 
 
+def _seconds(func):
+    start = time.perf_counter()
+    func()
+    return time.perf_counter() - start
+
+
+def _calibration_workload():
+    """A plain 4,000-row table: how fast this machine renders templates."""
+    template = Template(
+        "{% for r in rows %}<tr><td>{{ r.a }}</td><td>{{ r.b|floatformat:1 }}</td>"
+        '<td class="x">{{ r.c|default:"-" }}</td></tr>{% endfor %}'
+    )
+    rows = [{"a": f"id{i}", "b": i / 7, "c": "" if i % 3 else "text"} for i in range(4000)]
+    context = Context({"rows": rows})
+    return lambda: template.render(context)
+
+
 def test_result_page(client, large_job):
     url = f"/blast/job/{large_job.pk}/"
     client.get(url)  # warm-up: templates compiled, view data already prepared
-    timings = []
-    for _ in range(3):
-        start = time.perf_counter()
-        response = client.get(url)
-        timings.append(time.perf_counter() - start)
-    html = response.content.decode()
+    calibrate = _calibration_workload()
+    calibrate()
+    # Alternate the two so a busy moment affects both; keep the best of each.
+    page_times, calibration_times = [], []
+    for _ in range(5):
+        page_times.append(_seconds(lambda: client.get(url)))
+        calibration_times.append(_seconds(calibrate))
+    seconds, calibration = min(page_times), min(calibration_times)
+    html = client.get(url).content.decode()
     elements = len(re.findall(r"<[a-zA-Z]", html))
     print(
         f"\nresult page: {len(html):,} bytes, {elements:,} elements, "
-        f"best of 3: {min(timings) * 1000:.0f} ms"
+        f"best of 5: {seconds * 1000:.0f} ms ({seconds / calibration:.2f}x calibration "
+        f"of {calibration * 1000:.0f} ms)"
     )
     assert len(html) <= MAX_HTML_BYTES
     assert elements <= MAX_ELEMENTS
-    assert min(timings) <= MAX_RENDER_SECONDS
+    assert seconds / calibration <= MAX_RENDER_RATIO
 
 
 def test_report_size(client, large_job):
