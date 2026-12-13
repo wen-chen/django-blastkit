@@ -1,6 +1,6 @@
 {% load i18n blastkit %}
 <h3 class="h6 mt-4">{% translate "Alignments" %}</h3>
-{% for hit in query.hits %}
+{% for hit in query.hits|slice:alignment_slice %}
 <article class="bk-hit border rounded p-3 mb-3" id="{{ query.anchor }}-hit-{{ hit.num }}">
   <h4 class="h6 mb-1">
     <span class="text-body-secondary">{{ hit.num }}.</span>
@@ -25,3 +25,9 @@
   <a class="small" href="#{{ query.anchor }}">{% translate "Back to the hit table" %}</a>
 </article>
 {% endfor %}
+{% with shown=query.hits|slice:alignment_slice|length %}{% if query.hits|length > shown %}
+<p class="small text-body-secondary bk-more-alignments">
+  {% blocktranslate with total=query.hits|length %}Alignments of the first {{ shown }} of {{ total }} hits are shown. Download the pairwise text to see all of them.{% endblocktranslate %}
+  <a href="{% url 'blastkit:download' job.pk 'txt' %}">{% translate "Pairwise text" %}</a>
+</p>
+{% endif %}{% endwith %}

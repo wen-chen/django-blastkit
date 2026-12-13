@@ -33,6 +33,22 @@ can be found, that every database exists, and that the configuration is valid.
 | `RESULT_RETENTION_DAYS` | `30` | Results older than this are no longer shown, and are deleted by `blastkit_cleanup`. |
 | `WORKER_POLL_INTERVAL` | `2` | Seconds the worker waits between queue checks when idle. |
 
+## Result page
+
+| Key | Default | Description |
+|---|---|---|
+| `RESULT_TABLE_ROWS` | `50` | Hit table rows rendered by the server for each query. Larger results show a note and a link to the full hit table. |
+| `RESULT_ALIGNMENTS` | `10` | Hits per query whose alignments are rendered by the server. |
+| `OVERVIEW_HITS` | `100` | Hits drawn in a graphic summary before "Show all". |
+| `CHORD_TOP_HITS` | `5` | Hits per query shown in the chord diagram. |
+| `MAX_RESULT_BYTES` | `100_000_000` | BLAST JSON results larger than this (in bytes) are not displayed; the page offers the downloads only. |
+| `SEQUENCE_SCAN_MAX_BASES` | `50_000_000` | Hit sequence downloads from databases without `-parse_seqids` read the whole database; they are only offered for databases up to this many letters. |
+| `MAX_DOWNLOAD_SEQUENCES` | `5000` | Most sequences in one download. |
+| `SEQUENCE_TIMEOUT` | `30` | Maximum run time of `blastdbcmd`, in seconds. |
+| `SEQUENCE_VIEW_MAX_LENGTH` | `10_000` | Longer hit sequences are offered as a download instead of being shown on the page. |
+
+All of these must be positive whole numbers (`blastkit.E008`).
+
 ## Query limits
 
 | Key | Default | Description |
@@ -108,6 +124,7 @@ Users only ever choose a database `key`; paths never come from user input.
 | `blastkit.E005` | `JOB_DIR` is inside a publicly served directory. |
 | `blastkit.E006` | `JOB_BACKEND` is not `"worker"` or `"inline"`. |
 | `blastkit.E007` | `DEFAULT_PRESET` or `DEFAULT_WORD_SIZE` is invalid. |
+| `blastkit.E008` | A result page setting (`RESULT_TABLE_ROWS`, `MAX_RESULT_BYTES`, ...) is not a positive whole number. |
 | `blastkit.W001` | BLAST+ is older than 2.12.0. |
 | `blastkit.W002` | Inline backend with `TIMEOUT` above 25 seconds. |
 | `blastkit.W003` | A `hit_url` function cannot be imported. |

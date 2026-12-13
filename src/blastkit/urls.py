@@ -9,4 +9,10 @@ urlpatterns = [
     path("job/<uuid:job_id>/", views.job, name="job"),
     path("job/<uuid:job_id>/status.json", views.job_status, name="job_status"),
     path("job/<uuid:job_id>/download/<str:fmt>/", views.download, name="download"),
+    path("job/<uuid:job_id>/report.json", views.job_report, name="job_report"),
+    path(
+        "job/<uuid:job_id>/alignments/<int:query>.json",
+        views.job_alignments,
+        name="job_alignments",
+    ),
 ]

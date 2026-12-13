@@ -14,7 +14,7 @@
       </tr>
     </thead>
     <tbody>
-      {% for hit in query.hits %}
+      {% for hit in query.hits|slice:table_slice %}
       <tr>
         <td><a href="#{{ query.anchor }}-hit-{{ hit.num }}">{{ hit.num }}</a></td>
         <td class="font-monospace text-nowrap">{% if hit.url %}<a href="{{ hit.url }}" target="_blank" rel="noopener">{{ hit.id }}</a>{% else %}{{ hit.id }}{% endif %}</td>
@@ -29,3 +29,9 @@
     </tbody>
   </table>
 </div>
+{% if query.hits|length > table_rows %}
+<p class="small text-body-secondary bk-more-hits">
+  {% blocktranslate with shown=table_rows total=query.hits|length %}Showing the first {{ shown }} of {{ total }} hits. Download the hit table to see all of them.{% endblocktranslate %}
+  <a href="{% url 'blastkit:download' job.pk 'tsv' %}">{% translate "Hit table (TSV)" %}</a>
+</p>
+{% endif %}

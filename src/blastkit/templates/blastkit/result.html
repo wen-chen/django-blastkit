@@ -16,6 +16,13 @@
     <li class="list-inline-item"><span class="text-body-secondary">{% translate "Results kept until" %}:</span> {{ job.expires_at|date:"Y-m-d" }}</li>
   </ul>
 
+  {% if too_large %}
+  <div class="alert alert-warning" role="status">
+    {% translate "This result is too large to display. Please download it." %}
+  </div>
+  {% else %}
+  {% if result_data %}{{ result_data|json_script:"bk-result-data" }}{% endif %}
+
   {% if job.renamed_queries %}
   <div class="alert alert-secondary small" role="note">
     {% translate "Some query IDs were used more than once and have been renamed:" %}
@@ -43,4 +50,5 @@
     {% endif %}
   </section>
   {% endfor %}
+  {% endif %}
 </div>
