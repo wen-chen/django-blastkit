@@ -25,7 +25,9 @@ def worker_backend(blastkit_settings, job_dir):
     blastkit_settings(JOB_BACKEND="worker")
 
 
-@pytest.mark.django_db
+# The worker calls close_old_connections(), which closes a connection left inside a
+# transaction. Real transactions keep the test connection usable on PostgreSQL.
+@pytest.mark.django_db(transaction=True)
 class TestWorker:
     @pytest.mark.blast
     def test_once_processes_queue(self, worker_backend):
