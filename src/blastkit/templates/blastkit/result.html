@@ -1,17 +1,23 @@
 {% load i18n blastkit %}
-<div class="bk bk-result">
-  <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+<div class="bk bk-result" data-bk-result>
+  <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
     <h1 class="h3 mb-0">{% translate "BLAST results" %}</h1>
-    <div class="d-flex gap-2 flex-wrap">
-      {% include "blastkit/includes/download_menu.html" %}
+    <div class="d-flex gap-2 flex-wrap align-items-center">
+      <button type="button" class="btn btn-sm btn-outline-secondary" data-bk-copy-link data-bk-url="{{ share_url }}" hidden>{% translate "Copy link" %}</button>
       <a class="btn btn-sm btn-outline-primary" href="{% url 'blastkit:search' %}">{% translate "New search" %}</a>
     </div>
   </div>
+  <p class="small text-body-secondary mb-2 bk-share-note">
+    {% blocktranslate with date=job.expires_at|date:"Y-m-d" %}Anyone with this link can view the results until {{ date }}.{% endblocktranslate %}
+    <span class="visually-hidden" data-bk-copy-message aria-live="polite"></span>
+  </p>
+  <input type="text" class="form-control form-control-sm mb-2 font-monospace" data-bk-copy-field readonly aria-label="{% translate 'Link to these results' %}" hidden>
 
   <ul class="list-inline small bk-summary mb-3">
     <li class="list-inline-item"><span class="text-body-secondary">{% translate "Database" %}:</span> {{ database }}</li>
     {% for label, value in parameters %}<li class="list-inline-item"><span class="text-body-secondary">{{ label }}:</span> {{ value }}</li>{% endfor %}
     <li class="list-inline-item"><span class="text-body-secondary">{% translate "BLAST+" %}:</span> {{ job.blast_version|default:"–" }}</li>
+    <li class="list-inline-item"><span class="text-body-secondary">{% translate "Submitted" %}:</span> {{ job.created_at|date:"Y-m-d H:i" }}</li>
     <li class="list-inline-item"><span class="text-body-secondary">{% translate "Run time" %}:</span> {{ job.elapsed|bk_seconds }}</li>
     <li class="list-inline-item"><span class="text-body-secondary">{% translate "Results kept until" %}:</span> {{ job.expires_at|date:"Y-m-d" }}</li>
   </ul>
@@ -20,8 +26,14 @@
   <div class="alert alert-warning" role="status">
     {% translate "This result is too large to display. Please download it." %}
   </div>
+  {% include "blastkit/includes/download_menu.html" %}
   {% else %}
   {% if result_data %}{{ result_data|json_script:"bk-result-data" }}{% endif %}
+
+  <div class="alert alert-warning d-flex align-items-center gap-2" role="status" data-bk-load-error hidden>
+    {% translate "Interactive features could not be loaded." %}
+    <button type="button" class="btn btn-sm btn-outline-secondary">{% translate "Retry" %}</button>
+  </div>
 
   {% if job.renamed_queries %}
   <div class="alert alert-secondary small" role="note">
@@ -30,25 +42,13 @@
   </div>
   {% endif %}
 
-  {% if report.queries|length > 1 %}{% include "blastkit/includes/query_nav.html" %}{% endif %}
-
-  {% for query in report.queries %}
-  <section class="bk-query mb-5" id="{{ query.anchor }}">
-    <h2 class="h5 border-bottom pb-2">
-      <span class="font-monospace">{{ query.id }}</span>
-      {% if query.description %}<small class="text-body-secondary fw-normal">{{ query.description }}</small>{% endif %}
-      <small class="text-body-secondary fw-normal">({{ query.length }} {% if job.query_type == "protein" %}aa{% else %}bp{% endif %})</small>
-    </h2>
-    {% if query.hits %}
-      {% include "blastkit/includes/hit_table.html" %}
-      {% include "blastkit/includes/alignment.html" %}
-    {% else %}
-      <div class="alert alert-light border" role="status">
-        <strong>{% translate "No hits found." %}</strong>
-        {% translate "Try a less strict e-value, a more sensitive setting, or another database." %}
-      </div>
-    {% endif %}
-  </section>
-  {% endfor %}
+  <div class="bk-layout">
+    {% include "blastkit/includes/sidebar.html" %}
+    <div class="bk-main">
+      {% for query in report.queries %}
+      {% include "blastkit/includes/query_section.html" with query_index=forloop.counter0 %}
+      {% endfor %}
+    </div>
+  </div>
   {% endif %}
 </div>

@@ -102,6 +102,7 @@ def job(request, job_id):
     context = {"job": job, "database": _database_title(job), "parameters": _parameters(job)}
     if job.status == Job.Status.DONE:
         context["download_formats"] = list(runner.DOWNLOAD_FORMATS)
+        context["share_url"] = request.build_absolute_uri(reverse("blastkit:job", args=[job.pk]))
         try:
             interactive = viewdata.ensure(job)
         except viewdata.PrepareError:

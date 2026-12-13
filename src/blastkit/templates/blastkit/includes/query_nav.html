@@ -1,12 +1,18 @@
 {% load i18n %}
-<nav class="bk-query-nav mb-4" aria-label="{% translate 'Queries' %}">
-  <h2 class="h6">{% translate "Queries" %}</h2>
-  <ol class="list-unstyled d-flex flex-wrap gap-2 mb-0">
+<nav class="bk-query-nav" aria-labelledby="bk-queries-title">
+  <h2 class="h6" id="bk-queries-title">{% translate "Queries" %} <span class="badge text-bg-light">{{ report.queries|length }}</span></h2>
+  {% if report.queries|length > 8 %}
+  <input type="search" class="form-control form-control-sm mb-2" data-bk-query-filter placeholder="{% translate 'Filter queries' %}" aria-label="{% translate 'Filter queries' %}" hidden>
+  {% endif %}
+  <ol class="list-unstyled mb-0 bk-query-list{% if report.queries|length > 8 %} bk-query-list-long{% endif %}">
     {% for query in report.queries %}
-    <li><a class="btn btn-sm {% if query.hits %}btn-outline-primary{% else %}btn-outline-secondary{% endif %}" href="#{{ query.anchor }}">
-      <span class="font-monospace">{{ query.id }}</span>
-      <span class="badge text-bg-light">{{ query.hits|length }}</span>
-    </a></li>
+    <li data-bk-query="{{ forloop.counter0 }}" data-bk-text="{{ query.id }} {{ query.description }}">
+      <a class="d-flex justify-content-between gap-2{% if not query.hits %} bk-no-hits{% endif %}" href="#{{ query.anchor }}" title="{{ query.id }}{% if query.description %} {{ query.description }}{% endif %}">
+        <span class="font-monospace text-truncate">{{ query.id }}</span>
+        <span class="badge {% if query.hits %}text-bg-primary{% else %}text-bg-secondary{% endif %}">{{ query.hits|length }}</span>
+      </a>
+    </li>
     {% endfor %}
   </ol>
+  <p class="small text-body-secondary mb-0" data-bk-query-none role="status" hidden>{% translate "No matching queries." %}</p>
 </nav>
