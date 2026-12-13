@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { hitmapLayout } from "../../src/blastkit/static/blastkit/viz/hitmap.js";
+import { MIN_END_WIDTH, hitmapLayout, widen } from "../../src/blastkit/static/blastkit/viz/hitmap.js";
 import {
   AXIS_HEIGHT,
   LABEL_WIDTH,
@@ -108,4 +108,23 @@ test("hitmapLayout: axes scaled independently, labels a, b; best on top", () => 
   assert.equal(layout.queryTicks[0].x, layout.hitTicks[0].x);
   assert.ok(layout.hitTicks.at(-1).value > 5000);
   assert.ok(layout.shapes[0].points[2][0] - layout.shapes[0].points[3][0] > layout.shapes[0].points[1][0] - layout.shapes[0].points[0][0]);
+});
+
+test("widen: short intervals get a minimum width, direction kept", () => {
+  assert.deepEqual(widen(10, 50), [10, 50]);
+  assert.deepEqual(widen(10, 11), [10.5 - MIN_END_WIDTH / 2, 10.5 + MIN_END_WIDTH / 2]);
+  const [a, b] = widen(20, 19);
+  assert.ok(a > b && Math.abs(a - b - MIN_END_WIDTH) < 1e-9);
+});
+
+test("hitmapLayout: a 43 bp HSP on a 5 kb query stays visible", () => {
+  // cdkn1a example: query 3566-3608 on a 5352 bp query, hit 43 -> 1 on a 1993 bp transcript
+  const layout = hitmapLayout(hit(1, [hsp(5e-12, 3566, 3608, 43, 1)], 1993), 5352, 400);
+  const [shape] = layout.shapes;
+  assert.ok(Math.abs(shape.points[1][0] - shape.points[0][0]) >= MIN_END_WIDTH - 1e-9);
+  assert.ok(Math.abs(shape.points[2][0] - shape.points[3][0]) >= MIN_END_WIDTH - 1e-9);
+  assert.equal(shape.crossed, true);
+  assert.ok(shape.link, "a thin shape is also drawn as a line");
+  const wide = hitmapLayout(hit(1, [hsp(0, 1, 3000, 1, 1993)], 1993), 5352, 400).shapes[0];
+  assert.equal(wide.link, null);
 });

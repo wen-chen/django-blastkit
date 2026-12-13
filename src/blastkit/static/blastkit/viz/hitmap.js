@@ -19,6 +19,17 @@ function direction(from, to, frame) {
   return from > to ? -1 : 1;
 }
 
+export const MIN_END_WIDTH = 3; // px: short HSPs must stay visible beside their outline
+export const THIN = 6; // px: below this at either end, a line is drawn along the shape too
+
+/** Pure. Widen [a, b] (pixels, either order) to at least *min* around its middle, keeping its direction. */
+export function widen(a, b, min = MIN_END_WIDTH) {
+  if (Math.abs(b - a) >= min) return [a, b];
+  const middle = (a + b) / 2;
+  const half = (b < a ? -min : min) / 2;
+  return [middle - half, middle + half];
+}
+
 /** Pure. [start, end] in alignment order: start is where the alignment begins. */
 function aligned(from, to, frame) {
   const lo = Math.min(from, to);
@@ -46,16 +57,23 @@ export function hitmapLayout(hit, queryLength, width) {
       const crossed = Math.sign(qb - qa || 1) !== Math.sign(sb - sa || 1);
       const top = QUERY_Y + 2;
       const bottom = HIT_Y - 2;
+      const [qx0, qx1] = widen(q(qa), q(qb));
+      const [sx0, sx1] = widen(s(sa), s(sb));
       const points = [
-        [q(qa), top],
-        [q(qb), top],
-        [s(sb), bottom],
-        [s(sa), bottom],
+        [qx0, top],
+        [qx1, top],
+        [sx1, bottom],
+        [sx0, bottom],
       ];
       return {
         index,
         label: hspLabel(index),
-        labelX: (q(qa) + q(qb)) / 2,
+        labelX: (qx0 + qx1) / 2,
+        // A narrow shape (and a crossed one narrows to a point) is drawn as a line as well.
+        link:
+          Math.min(Math.abs(qx1 - qx0), Math.abs(sx1 - sx0)) < THIN
+            ? [(qx0 + qx1) / 2, top, (sx0 + sx1) / 2, bottom]
+            : null,
         points,
         crossed,
         evalueClass: evalueClass(hsp[HSP.evalue]),
@@ -115,6 +133,14 @@ export function drawHitmap(box, { hit, query, qIndex, program, jobId, tooltip, o
         class: `bk-ev-${shape.evalueClass}`,
         points: shape.points.map((p) => p.map((n) => n.toFixed(1)).join(",")).join(" "),
       }),
+      shape.link &&
+        el("line", {
+          class: `bk-hsp-link bk-ev-${shape.evalueClass}`,
+          x1: shape.link[0],
+          y1: shape.link[1],
+          x2: shape.link[2],
+          y2: shape.link[3],
+        }),
       el(
         "text",
         { class: "bk-axis-text bk-hsp-label", x: shape.labelX, y: layout.queryY - 18, "text-anchor": "middle" },

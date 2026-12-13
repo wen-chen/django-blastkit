@@ -318,7 +318,21 @@
 .bk .bk-hsp-shape polygon {
   fill-opacity: 0.75;
   stroke: var(--bs-body-bg, #fff);
-  stroke-width: 1;
+  stroke-width: 0.5;
+}
+
+.bk .bk-hsp-link {
+  stroke-width: 1.5;
+}
+
+.bk .bk-hsp-link.bk-ev-1 { stroke: var(--bk-evalue-1); }
+.bk .bk-hsp-link.bk-ev-2 { stroke: var(--bk-evalue-2); }
+.bk .bk-hsp-link.bk-ev-3 { stroke: var(--bk-evalue-3); }
+.bk .bk-hsp-link.bk-ev-4 { stroke: var(--bk-evalue-4); }
+.bk .bk-hsp-link.bk-ev-5 { stroke: var(--bk-evalue-5); }
+
+.bk .bk-hsp-shape.bk-active .bk-hsp-link {
+  stroke-width: 2.5;
 }
 
 .bk .bk-hsp-shape.bk-active polygon {
