@@ -8,7 +8,13 @@
         <span data-bk-selection-count aria-live="polite"></span>
         <button type="button" class="btn btn-link btn-sm p-0" data-bk-selection-clear>{% translate "Clear" %}</button>
       </h2>
-      <p class="small text-body-secondary mb-0" data-bk-selection-help>{% translate "Select hits in the table or the alignments to download them." %}</p>
+      <p class="small text-body-secondary mb-1" data-bk-selection-help>{% translate "Select hits in the table or the alignments to download them." %}</p>
+      <ul class="list-unstyled small mb-0 bk-download-list">
+        <li><button type="button" class="btn btn-link btn-sm p-0 text-start" data-bk-download="full"{% if sequence_mode == "none" %} data-bk-unavailable="{{ sequence_reason }}"{% endif %}>{% translate "Full sequences (FASTA)" %}</button></li>
+        <li><button type="button" class="btn btn-link btn-sm p-0 text-start" data-bk-download="aligned">{% translate "Aligned regions (FASTA)" %}</button></li>
+        <li><button type="button" class="btn btn-link btn-sm p-0 text-start" data-bk-download="alignments">{% translate "Alignments (FASTA)" %}</button></li>
+      </ul>
+      <form method="post" hidden data-bk-download-form>{% csrf_token %}<input type="hidden" name="hits"></form>
     </section>
     <section class="bk-sidebar-display mt-3" data-bk-display hidden>
       <h2 class="h6">{% translate "Display" %}</h2>
@@ -19,9 +25,25 @@
     </section>
     <section class="bk-sidebar-downloads mt-3" aria-labelledby="bk-downloads-title">
       <h2 class="h6" id="bk-downloads-title">{% translate "Downloads" %}</h2>
+      <div data-bk-query-downloads hidden>
+        <div class="small text-body-secondary">{% translate "This query" %} (<span data-bk-query-name></span>)</div>
+        <ul class="list-unstyled small mb-2 bk-download-list">
+          <li>{% if sequence_mode != "none" %}<a data-bk-scope-link="full">{% translate "Full sequences (FASTA)" %}</a>{% else %}<span class="text-body-secondary">{% translate "Full sequences (FASTA)" %}</span>{% endif %}</li>
+          <li><a data-bk-scope-link="aligned">{% translate "Aligned regions (FASTA)" %}</a></li>
+          <li><a data-bk-scope-link="alignments">{% translate "Alignments (FASTA)" %}</a></li>
+        </ul>
+      </div>
+      <div class="small text-body-secondary">{% translate "All queries" %}</div>
+      <ul class="list-unstyled small mb-2 bk-download-list">
+        <li>{% if sequence_mode != "none" %}<a href="{% url 'blastkit:sequences' job.pk 'full' %}?scope=all">{% translate "Full sequences (FASTA)" %}</a>{% else %}<span class="text-body-secondary">{% translate "Full sequences (FASTA)" %}</span>{% endif %}</li>
+        <li><a href="{% url 'blastkit:sequences' job.pk 'aligned' %}?scope=all">{% translate "Aligned regions (FASTA)" %}</a></li>
+        <li><a href="{% url 'blastkit:alignment_fasta' job.pk %}?scope=all">{% translate "Alignments (FASTA)" %}</a></li>
+      </ul>
+      {% if sequence_mode == "none" %}<p class="small text-body-secondary mb-2" data-bk-sequence-note>{{ sequence_reason }} {% translate "You can download the aligned regions." %}</p>{% endif %}
       <div class="small text-body-secondary">{% translate "Reports" %}</div>
       <ul class="list-unstyled small mb-0 bk-report-links">
         <li><a href="{% url 'blastkit:download' job.pk 'tsv' %}">{% translate "Hit table (TSV)" %}</a></li>
+        <li><a href="{% url 'blastkit:download' job.pk 'tsv-full' %}">{% translate "Full table (TSV)" %}</a></li>
         <li><a href="{% url 'blastkit:download' job.pk 'xml' %}">{% translate "BLAST XML" %}</a></li>
         <li><a href="{% url 'blastkit:download' job.pk 'txt' %}">{% translate "Pairwise text" %}</a></li>
         <li><a href="{% url 'blastkit:download' job.pk 'json' %}">{% translate "BLAST JSON" %}</a></li>

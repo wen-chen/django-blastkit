@@ -1,6 +1,6 @@
 // Reading report.json (spec v0.2 section 4.2). Pure functions except loadReport().
 
-export const FORMAT = 2;
+export const FORMAT = 3;
 
 /** Positions in an HSP array of report.json. */
 export const HSP = Object.freeze({

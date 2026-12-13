@@ -22,7 +22,7 @@ const H2 = [50.2, 1e-5, 40, null, 0, 50, 151, 200, 90, 41, 1, -1, 54];
 
 function report() {
   return {
-    format: 2,
+    format: 3,
     job: "x",
     program: "blastn",
     queries: [

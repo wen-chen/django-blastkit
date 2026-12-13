@@ -29,7 +29,7 @@ from .results import Hsp, Report
 
 logger = logging.getLogger("blastkit")
 
-FORMAT = 2  # 2: raw score added to the HSP arrays
+FORMAT = 3  # 3: hits have "seqid" (M5)
 VIEW_DIR = "view"
 META = "meta.json"
 REPORT = "report.json"
@@ -125,6 +125,7 @@ def build(job: Job, report: Report) -> tuple[dict[str, Any], list[dict[str, Any]
                         "description": hit.description,
                         "length": hit.length,
                         "url": hit.url,
+                        "seqid": hit.raw_id,
                         "hsps": [_hsp_numbers(hsp) for hsp in hit.hsps],
                     }
                     for hit in query.hits

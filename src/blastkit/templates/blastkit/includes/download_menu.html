@@ -3,6 +3,7 @@
   <summary class="btn btn-sm btn-outline-secondary">{% translate "Download" %}</summary>
   <ul class="list-unstyled bk-downloads-menu border rounded bg-body shadow-sm">
     <li><a class="d-block px-3 py-1" href="{% url 'blastkit:download' job.pk 'tsv' %}">{% translate "Hit table (TSV)" %}</a></li>
+    <li><a class="d-block px-3 py-1" href="{% url 'blastkit:download' job.pk 'tsv-full' %}">{% translate "Full table (TSV)" %}</a></li>
     <li><a class="d-block px-3 py-1" href="{% url 'blastkit:download' job.pk 'xml' %}">{% translate "BLAST XML" %}</a></li>
     <li><a class="d-block px-3 py-1" href="{% url 'blastkit:download' job.pk 'txt' %}">{% translate "Pairwise text" %}</a></li>
     <li><a class="d-block px-3 py-1" href="{% url 'blastkit:download' job.pk 'json' %}">{% translate "BLAST JSON" %}</a></li>

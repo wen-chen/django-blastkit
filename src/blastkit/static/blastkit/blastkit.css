@@ -257,6 +257,28 @@
   background: none;
 }
 
+/* Sequence dialog and download lists (0.2) */
+.bk .bk-dialog {
+  width: min(48rem, 95vw);
+  max-height: 85vh;
+}
+
+.bk .bk-dialog::backdrop {
+  background: rgb(0 0 0 / 40%);
+}
+
+.bk .bk-sequence {
+  max-height: 60vh;
+  overflow: auto;
+  font-size: 0.8rem;
+  white-space: pre;
+}
+
+.bk .bk-download-list .btn-link:disabled {
+  color: var(--bs-secondary-color, #6c757d);
+  text-decoration: none;
+}
+
 /* Graphics (0.2) */
 .bk .bk-ev-1 { fill: var(--bk-evalue-1); }
 .bk .bk-ev-2 { fill: var(--bk-evalue-2); }

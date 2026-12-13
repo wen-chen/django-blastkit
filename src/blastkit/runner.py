@@ -19,6 +19,13 @@ from .conf import settings
 
 logger = logging.getLogger("blastkit")
 
+# Columns of the full table (spec v0.2 9.5)
+FULL_TABLE_COLUMNS = (
+    *("qseqid", "qlen", "sseqid", "sacc", "stitle", "slen", "pident", "length", "mismatch"),
+    *("gapopen", "gaps", "ppos", "qstart", "qend", "sstart", "send", "qframe", "sframe"),
+    *("sstrand", "evalue", "bitscore", "score", "qcovs", "qcovhsp", "nident", "positive"),
+)
+
 # Output formats produced from the ASN.1 archive: download name -> (outfmt, extension, type)
 ARCHIVE_FORMAT = "11"
 DOWNLOAD_FORMATS: dict[str, tuple[str, str, str]] = {
@@ -26,7 +33,10 @@ DOWNLOAD_FORMATS: dict[str, tuple[str, str, str]] = {
     "tsv": ("6", "tsv", "text/tab-separated-values"),
     "xml": ("5", "xml", "application/xml"),
     "txt": ("0", "txt", "text/plain"),
+    "tsv-full": (f"6 {' '.join(FULL_TABLE_COLUMNS)}", "full.tsv", "text/tab-separated-values"),
 }
+# Formats whose file starts with a header line written by blastkit
+HEADERS: dict[str, str] = {"tsv-full": "\t".join(FULL_TABLE_COLUMNS) + "\n"}
 
 _VERSION_RE = re.compile(r":\s*(\d+\.\d+\.\d+\+?)")
 _DB_ERROR_MARKERS = (
@@ -227,7 +237,49 @@ def format_archive(
         "-out",
         str(output),
     ]
-    return _check(_run(command, timeout), "blast_formatter")
+    result = _check(_run(command, timeout), "blast_formatter")
+    if fmt in HEADERS:
+        _prepend(output, HEADERS[fmt])
+    return result
+
+
+def _prepend(path: Path, text: str) -> None:
+    combined = path.with_name(path.name + ".header")
+    with combined.open("w", encoding="utf-8") as out, path.open(encoding="utf-8") as src:
+        out.write(text)
+        shutil.copyfileobj(src, out)
+    combined.replace(path)
+
+
+# blastdbcmd output formats for fetching hit sequences (spec v0.2 9.3): one sequence per
+# line, in the order of the entries file; or every sequence of the database with its OID.
+ENTRY_FORMAT = "%s"
+SCAN_FORMAT = "%o %s"
+
+
+def fetch_sequences(
+    database: Path,
+    db_type: str,
+    output: Path,
+    *,
+    entries: Path | None = None,
+    timeout: float | None = None,
+) -> RunResult:
+    """Write hit sequences to *output* with blastdbcmd.
+
+    With *entries* (a file of sequence IDs, one per line) only those are written, one per
+    line in the same order; without it, every sequence of the database is written as
+    ``<OID> <sequence>`` (for databases built without ``-parse_seqids``).
+    """
+    dbtype = "nucl" if db_type == "nucleotide" else "prot"
+    command = [executable("blastdbcmd"), "-db", str(database), "-dbtype", dbtype]
+    if entries is None:
+        command += ["-entry", "all", "-outfmt", SCAN_FORMAT]
+    else:
+        command += ["-entry_batch", str(entries), "-outfmt", ENTRY_FORMAT]
+    command += ["-out", str(output)]
+    timeout = settings.SEQUENCE_TIMEOUT if timeout is None else timeout
+    return _check(_run(command, timeout), "blastdbcmd")
 
 
 @dataclass
