@@ -1,4 +1,5 @@
-// django-blastkit: search form helpers and result polling. No dependencies.
+// django-blastkit entry module: search form, job polling, result page loader.
+// No dependencies; the result page modules live in viz/ (spec v0.2 section 14).
 
 const NUCLEOTIDE_CORE = new Set("ACGTUN");
 
@@ -180,9 +181,17 @@ function setupJob(root) {
   window.setTimeout(poll, delay);
 }
 
+function setupResult(root) {
+  // The result page modules are only loaded on result pages.
+  import("./viz/page.js")
+    .then((page) => page.initResult(root))
+    .catch((error) => console.warn("blastkit: result page scripts failed:", error));
+}
+
 function init() {
   document.querySelectorAll(".bk-search").forEach(setupSearch);
   document.querySelectorAll("[data-bk-job]").forEach(setupJob);
+  document.querySelectorAll("[data-bk-result]").forEach(setupResult);
 }
 
 if (typeof document !== "undefined") {

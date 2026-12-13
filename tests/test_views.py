@@ -226,11 +226,12 @@ class TestResults:
         assert 'href="#query-1-hit-1"' in html and 'id="query-1-hit-1"' in html
         assert "bk-query-nav" in html
 
-    def test_single_query_has_no_nav(self, client, job_dir):
+    def test_single_query_listed_in_sidebar(self, client, job_dir):
         post(client, sequence=(DATA / "query_dup.fa").read_text(), database="dup")
         job = Job.objects.get()
         html = client.get(f"/blast/job/{job.pk}/").content.decode()
-        assert "bk-query-nav" not in html
+        assert html.count("data-bk-query=") == 1
+        assert "data-bk-query-filter" not in html  # only for more than 8 queries
         assert 'href="/detail/geneA-Danio-rerio"' in html
 
     def test_renamed_queries_shown(self, client, job_dir):

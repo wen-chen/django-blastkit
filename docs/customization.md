@@ -80,15 +80,33 @@ Copy any of these into a `templates/blastkit/` directory of your project and edi
 | `blastkit/base.html` | The default page shell (only used when `BASE_TEMPLATE` is not changed). |
 | `blastkit/search.html` | The search form. |
 | `blastkit/job.html` | Queued, running and failed jobs. |
-| `blastkit/result.html` | The results page. |
+| `blastkit/result.html` | The results page: summary, sidebar and one section per query. |
 | `blastkit/message.html` | Short messages, such as a download that is no longer possible. |
-| `blastkit/includes/query_nav.html` | Links to each query (multi-query results). |
+| `blastkit/includes/sidebar.html` | The result page sidebar: query links and downloads. |
+| `blastkit/includes/query_nav.html` | Links to each query, in the sidebar. |
+| `blastkit/includes/query_section.html` | One query: heading and its collapsible parts. |
 | `blastkit/includes/hit_table.html` | The hit table of one query. |
 | `blastkit/includes/alignment.html` | The alignments of one query. |
-| `blastkit/includes/download_menu.html` | The download menu. |
+| `blastkit/includes/download_menu.html` | The download menu (shown when a result is too large to display). |
 | `blastkit/includes/field.html` | One form field. |
 
 The page templates contain only the page content: they do not use `{% extends %}`.
+
+The result page scripts find their elements through `data-bk-*` attributes (for example
+`data-bk-result`, `data-bk-sidebar`, `data-bk-section`). Keep these attributes when you
+override a template.
+
+### Result page layout
+
+On wide screens (992 px and more) the sidebar stays in view while the page scrolls. If
+your site has a fixed navigation bar, set how far from the top the sidebar stops:
+
+```css
+.bk { --bk-sticky-top: 4.5rem; }
+```
+
+The collapsible parts of each query remember whether the user opened or closed them
+(in the browser's local storage), on all result pages.
 
 Your project's template directory must come before app templates, which is the default
 when it is listed in `TEMPLATES["DIRS"]`.

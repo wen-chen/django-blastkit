@@ -1,5 +1,4 @@
 {% load i18n blastkit %}
-<h3 class="h6 mt-4">{% translate "Alignments" %}</h3>
 {% for hit in query.hits|slice:alignment_slice %}
 <article class="bk-hit border rounded p-3 mb-3" id="{{ query.anchor }}-hit-{{ hit.num }}">
   <h4 class="h6 mb-1">

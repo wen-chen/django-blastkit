@@ -1,0 +1,24 @@
+{% load i18n %}
+<section class="bk-query mb-5" id="{{ query.anchor }}" data-bk-query-section="{{ query_index }}" aria-labelledby="{{ query.anchor }}-title">
+  <h2 class="h5 border-bottom pb-2" id="{{ query.anchor }}-title">
+    <span class="font-monospace">{{ query.id }}</span>
+    {% if query.description %}<small class="text-body-secondary fw-normal">{{ query.description }}</small>{% endif %}
+    <small class="text-body-secondary fw-normal">({{ query.length }} {% if job.query_type == "protein" %}aa{% else %}bp{% endif %})</small>
+    <small class="fw-normal bk-hit-count">· {% blocktranslate count counter=query.hits|length %}{{ counter }} hit{% plural %}{{ counter }} hits{% endblocktranslate %}</small>
+  </h2>
+  {% if query.hits %}
+  <details class="bk-part" open data-bk-section="hits">
+    <summary><h3 class="h6 d-inline">{% translate "Hits" %}</h3></summary>
+    {% include "blastkit/includes/hit_table.html" %}
+  </details>
+  <details class="bk-part" open data-bk-section="alignments">
+    <summary><h3 class="h6 d-inline">{% translate "Alignments" %}</h3></summary>
+    {% include "blastkit/includes/alignment.html" %}
+  </details>
+  {% else %}
+  <div class="alert alert-light border" role="status">
+    <strong>{% translate "No hits found." %}</strong>
+    {% translate "Try a less strict e-value, a more sensitive setting, or another database." %}
+  </div>
+  {% endif %}
+</section>

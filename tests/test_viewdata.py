@@ -370,6 +370,51 @@ class TestResultPage:
         assert 'id="query-1"' in html and "bk-result-data" not in html
 
 
+class TestLayout:
+    """The 0.2 result page layout (spec v0.2 sections 2, 3 and 6)."""
+
+    def test_sidebar_and_sections(self, client, done_job):
+        html = client.get(f"/blast/job/{done_job.pk}/").content.decode()
+        assert "data-bk-result" in html and "data-bk-sidebar" in html
+        for index in range(4):
+            assert f'data-bk-query="{index}"' in html
+            assert f'data-bk-query-section="{index}"' in html
+        sidebar = html.split("data-bk-sidebar")[1].split("</aside>")[0]
+        for fmt in ("tsv", "xml", "txt", "json"):
+            assert f"/blast/job/{done_job.pk}/download/{fmt}/" in sidebar
+        # Three queries with hits have both parts; the fourth has none.
+        assert html.count('data-bk-section="hits"') == 3
+        assert html.count('data-bk-section="alignments"') == 3
+        assert "bk-no-hits" in sidebar
+        assert "· 1 hit</small>" in html and "· 0 hits</small>" in html
+
+    def test_share_link_and_submitted(self, client, done_job):
+        html = client.get(f"/blast/job/{done_job.pk}/").content.decode()
+        assert f'data-bk-url="http://testserver/blast/job/{done_job.pk}/"' in html
+        assert "Anyone with this link can view the results until" in html
+        assert "Submitted:" in html
+        assert "data-bk-load-error" in html
+
+    def test_query_filter_for_many_queries(self, client, worker_backend):
+        text = "".join(f">q{i}\nACGTACGTACGTACGTACGT\n" for i in range(9))
+        job = finish(submit(query=text), _empty_result([f"q{i}" for i in range(9)]))
+        html = client.get(f"/blast/job/{job.pk}/").content.decode()
+        assert "data-bk-query-filter" in html and "bk-query-list-long" in html
+
+
+def _empty_result(ids):
+    data = json.loads((JSON_DIR / "blastn.json").read_text())
+    template = data["BlastOutput2"][3]  # the query without hits
+    data["BlastOutput2"] = []
+    for query_id in ids:
+        report = copy.deepcopy(template)
+        search = report["report"]["results"]["search"]
+        search["query_title"] = query_id
+        search["query_len"] = 20
+        data["BlastOutput2"].append(report)
+    return data
+
+
 class TestChecks:
     @pytest.mark.parametrize("value", [0, -1, 1.5, "10", True, None])
     def test_invalid_numbers(self, blastkit_settings, value):

@@ -18,6 +18,14 @@ release may contain incompatible changes; they are listed under "Upgrade notes".
   `MAX_DOWNLOAD_SEQUENCES`, `SEQUENCE_TIMEOUT` and `SEQUENCE_VIEW_MAX_LENGTH`, and the
   system check `blastkit.E008`.
 
+- New result page layout: a sidebar with the queries (the one in view is highlighted;
+  a filter box appears for more than 8 queries) and the downloads, which stays in view on
+  wide screens and folds away on narrow ones. Each query's hit table and alignments are
+  collapsible, and the page remembers which parts the user closed. A "Copy link" button
+  and the submission time were added to the summary.
+- Graphics foundations for the coming result page graphics: e-value colour classes with
+  light and dark theme colours (`--bk-*` CSS variables), axis scales and SVG/PNG export.
+
 ### Changed
 
 - The result page renders at most `RESULT_TABLE_ROWS` (50) hit table rows and the
@@ -27,6 +35,14 @@ release may contain incompatible changes; they are listed under "Upgrade notes".
 - Results larger than `MAX_RESULT_BYTES` are offered as downloads only.
 - A search is marked as done only after its result page data is prepared; if that fails
   the search fails with "The results could not be processed."
+
+### Upgrade notes
+
+- Sites that override `blastkit/result.html`, `includes/query_nav.html`,
+  `includes/hit_table.html` or `includes/alignment.html` should compare them with the new
+  templates. The result page now uses `includes/sidebar.html` and
+  `includes/query_section.html`; the download menu moved into the sidebar. Keep the
+  `data-bk-*` attributes in overridden templates: the scripts rely on them.
 
 ## [0.1.0] - 2026-12-13
 
