@@ -5,6 +5,8 @@ import { loadReport } from "./data.js";
 import { Selection } from "./selection.js";
 import { setupDisplay, setupSelectionPanel, setupSidebar } from "./sidebar.js";
 import { jsonStore, SECTIONS_KEY, sectionOpen, withSection } from "./storage.js";
+import { Overview } from "./overview.js";
+import { Tooltip } from "./svg.js";
 import { HitTable } from "./table.js";
 
 const HIT_ANCHOR = /^query-(\d+)-hit-(\d+)(?:-[a-z]+)?$/;
@@ -145,11 +147,14 @@ function setupHits(context) {
     show(root, document.getElementById(hash.slice(1)) || target);
   };
   context.reveal = reveal;
+  const tooltip = new Tooltip();
+  context.tooltip = tooltip;
   root.querySelectorAll("[data-bk-query-section]").forEach((section) => {
     const qIndex = Number(section.dataset.bkQuerySection);
     const query = report.queries[qIndex];
     if (!query || !query.hits.length) return;
-    const options = { section, query, qIndex, data, report, selection, onReveal: reveal };
+    const options = { section, query, qIndex, data, report, selection, tooltip, onReveal: reveal };
+    new Overview(options); // before the table, which announces the hits to show
     new HitTable(options);
     context.alignments[qIndex] = new QueryAlignments(options);
   });

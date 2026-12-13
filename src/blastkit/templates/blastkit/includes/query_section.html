@@ -7,6 +7,10 @@
     <small class="fw-normal bk-hit-count">· {% blocktranslate count counter=query.hits|length %}{{ counter }} hit{% plural %}{{ counter }} hits{% endblocktranslate %}</small>
   </h2>
   {% if query.hits %}
+  <details class="bk-part" open data-bk-section="overview" hidden>
+    <summary><h3 class="h6 d-inline">{% translate "Graphic summary" %}</h3></summary>
+    <div class="bk-graphic" data-bk-overview></div>
+  </details>
   <details class="bk-part" open data-bk-section="hits">
     <summary><h3 class="h6 d-inline">{% translate "Hits" %}</h3></summary>
     {% include "blastkit/includes/hit_table.html" %}

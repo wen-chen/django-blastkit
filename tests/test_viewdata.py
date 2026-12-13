@@ -402,6 +402,9 @@ class TestLayout:
         """Elements the M3 scripts attach to (spec v0.2 sections 6, 8, 10)."""
         html = client.get(f"/blast/job/{done_job.pk}/").content.decode()
         assert html.count("data-bk-table") == 3 and html.count("data-bk-alignments") == 3
+        # The graphic summary is shown by the scripts only (hidden without JavaScript).
+        assert html.count('data-bk-section="overview" hidden') == 3
+        assert html.count("data-bk-overview") == 3
         assert "data-bk-selection " in html and "data-bk-display " in html
         assert "Select hits in the table or the alignments to download them." in html
         assert "data-bk-color-toggle checked" in html

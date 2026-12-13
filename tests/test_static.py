@@ -40,10 +40,19 @@ def test_every_module_import_is_rewritten(settings, tmp_path):
 
 
 def test_imports_use_the_rewritable_form():
-    """Django only rewrites `import ... from "./x.js";` and `import("./x.js")`."""
+    """Django only rewrites `import ... from "./x.js";` and `import("./x.js")`.
+
+    Its pattern starts at any word "import", so the word must not appear elsewhere
+    (comments, strings): the match would run on to the next real import and leave it
+    unrewritten.
+    """
     for path in STATIC.rglob("*.js"):
         for line in path.read_text().splitlines():
             stripped = line.strip()
+            if re.search(r"\bimport\b", stripped):
+                assert re.match(r"(import |export \{)", stripped) or "import(" in stripped, (
+                    f"{path.name}: the word 'import' outside an import statement: {line}"
+                )
             if stripped.startswith("import ") and " from " in stripped:
                 assert re.search(r' from "\./[\w/.-]+\.js";$', stripped), f"{path.name}: {line}"
             if "import(" in stripped and not stripped.startswith("//"):

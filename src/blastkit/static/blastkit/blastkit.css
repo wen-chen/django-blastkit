@@ -257,6 +257,85 @@
   background: none;
 }
 
+/* Graphics (0.2) */
+.bk .bk-ev-1 { fill: var(--bk-evalue-1); }
+.bk .bk-ev-2 { fill: var(--bk-evalue-2); }
+.bk .bk-ev-3 { fill: var(--bk-evalue-3); }
+.bk .bk-ev-4 { fill: var(--bk-evalue-4); }
+.bk .bk-ev-5 { fill: var(--bk-evalue-5); }
+
+.bk .bk-graphic-scroll {
+  overflow-x: auto;
+}
+
+.bk .bk-graphic-scroll > svg,
+.bk [data-bk-hitmap] > svg {
+  display: block;
+  min-width: 320px;
+}
+
+.bk .bk-axis-line {
+  stroke: var(--bs-secondary-color, #6c757d);
+  stroke-width: 1;
+}
+
+.bk .bk-axis-text {
+  fill: var(--bs-body-color, #212529);
+  font-family: var(--bs-body-font-family, system-ui, sans-serif);
+  font-size: 11px;
+}
+
+.bk .bk-row {
+  cursor: pointer;
+}
+
+.bk .bk-row-bg {
+  fill: transparent;
+}
+
+.bk .bk-row:hover .bk-row-bg,
+.bk .bk-row.bk-focus .bk-row-bg {
+  fill: var(--bs-tertiary-bg, #f1f3f5);
+}
+
+.bk .bk-row.bk-focus .bk-row-label {
+  font-weight: 700;
+}
+
+.bk .bk-hit-line {
+  stroke: var(--bs-secondary-color, #6c757d);
+  stroke-width: 1;
+}
+
+.bk .bk-reverse {
+  fill: var(--bs-body-bg, #fff);
+}
+
+.bk .bk-hsp-shape {
+  cursor: pointer;
+}
+
+.bk .bk-hsp-shape polygon {
+  fill-opacity: 0.75;
+  stroke: var(--bs-body-bg, #fff);
+  stroke-width: 1;
+}
+
+.bk .bk-hsp-shape.bk-active polygon {
+  fill-opacity: 1;
+  stroke: var(--bs-body-color, #212529);
+  stroke-width: 1.5;
+}
+
+.bk .bk-hsp-label {
+  font-weight: 600;
+}
+
+.bk [data-bk-hitmap] {
+  margin-bottom: 0.5rem;
+  overflow-x: auto;
+}
+
 @media (min-width: 992px) {
   .bk .bk-layout {
     display: grid;

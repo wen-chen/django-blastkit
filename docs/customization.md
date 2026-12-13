@@ -93,7 +93,7 @@ Copy any of these into a `templates/blastkit/` directory of your project and edi
 The page templates contain only the page content: they do not use `{% extends %}`.
 
 The result page scripts find their elements through `data-bk-*` attributes (for example
-`data-bk-result`, `data-bk-sidebar`, `data-bk-section`). Keep these attributes when you
+`data-bk-result`, `data-bk-sidebar`, `data-bk-section`, `data-bk-overview`). Keep these attributes when you
 override a template.
 
 ### Result page layout

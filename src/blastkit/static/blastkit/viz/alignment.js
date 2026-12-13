@@ -2,20 +2,17 @@
 // The layout functions are pure and follow blastkit.results.Hsp.blocks() exactly.
 
 import { HSP } from "./data.js";
+import { drawHitmap } from "./hitmap.js";
+import { frameLabel, hspLabel, strandLabel } from "./labels.js";
 import { formatEvalue } from "./scale.js";
+
+export { frameLabel, hspLabel, strandLabel } from "./labels.js";
 
 export const BATCH = 25;
 export const MIN_WIDTH = 30;
 export const MAX_WIDTH = 150;
 const TRANSLATED_QUERY = ["blastx", "tblastx"];
 const TRANSLATED_HIT = ["tblastn", "tblastx"];
-const LETTERS = "abcdefghijklmnopqrstuvwxyz";
-
-/** Pure. HSP label: a, b, ... z, aa, ab, ... (0-based index). */
-export function hspLabel(index) {
-  if (index < 26) return LETTERS[index];
-  return LETTERS[Math.floor(index / 26) - 1] + LETTERS[index % 26];
-}
 
 /** Pure. Residues per line: a multiple of 10 that fits *chars* minus the labels. */
 export function lineWidth(chars, labelChars) {
@@ -112,22 +109,6 @@ export function runs(seq, q, m, h) {
   return out;
 }
 
-/** Pure. "Plus/Minus" for blastn, "" otherwise (the server's Hsp.strand). */
-export function strandLabel(program, hsp) {
-  if (program !== "blastn") return "";
-  const query = hsp[HSP.queryFrom] > hsp[HSP.queryTo] ? "Minus" : "Plus";
-  const hit = hsp[HSP.hitFrom] > hsp[HSP.hitTo] ? "Minus" : "Plus";
-  return `${query}/${hit}`;
-}
-
-/** Pure. "+1", "-2/+3" for translated searches (the server's Hsp.frame). */
-export function frameLabel(hsp) {
-  return [hsp[HSP.queryFrame], hsp[HSP.hitFrame]]
-    .filter((f) => f !== null && f !== undefined)
-    .map((f) => (f > 0 ? `+${f}` : String(f)))
-    .join("/");
-}
-
 function percent(part, whole) {
   return `${whole ? Math.round((100 * part) / whole) : 0}%`;
 }
@@ -213,7 +194,11 @@ function charsThatFit(box) {
  * near the viewport and renders cards in batches of BATCH as the user scrolls.
  */
 export class QueryAlignments {
-  constructor({ section, query, qIndex, data, report, selection }) {
+  constructor({ section, query, qIndex, data, report, selection, tooltip, onReveal }) {
+    this.tooltip = tooltip;
+    this.onReveal = onReveal;
+    this.jobId = data.job;
+    this.cardHits = new WeakMap(); // card -> hit
     this.section = section;
     this.query = query;
     this.qIndex = qIndex;
@@ -380,6 +365,7 @@ export class QueryAlignments {
       h("a", { class: "small", href: `#${this.query.anchor}` }, "Back to the hit table")
     );
     card.classList.toggle("bk-selected", checkbox.checked);
+    this.cardHits.set(card, hit);
     return card;
   }
 
@@ -392,6 +378,18 @@ export class QueryAlignments {
       if (box.dataset.width === String(width)) continue;
       box.dataset.width = width;
       renderLines(box, layoutHsp(hsp, strings, this.program, width));
+    }
+    const map = card.querySelector("[data-bk-hitmap]");
+    if (map && this.tooltip) {
+      drawHitmap(map, {
+        hit: this.cardHits.get(card),
+        query: this.query,
+        qIndex: this.qIndex,
+        program: this.program,
+        jobId: this.jobId,
+        tooltip: this.tooltip,
+        onReveal: this.onReveal,
+      });
     }
   }
 
