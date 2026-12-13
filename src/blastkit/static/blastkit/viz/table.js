@@ -148,6 +148,18 @@ export class HitTable {
       const box = event.target.closest(".bk-select");
       if (box) this.selection.set([[this.qIndex, Number(box.dataset.bkNum)]], box.checked);
     });
+    const focus = (num) =>
+      section.dispatchEvent(new CustomEvent("bk:hit-focus", { detail: { num } }));
+    this.body.addEventListener("focusin", (event) => {
+      const tr = event.target.closest("tr[data-bk-num]");
+      if (tr) focus(Number(tr.dataset.bkNum));
+    });
+    this.body.addEventListener("focusout", () => focus(null));
+    this.body.addEventListener("mouseover", (event) => {
+      const tr = event.target.closest("tr[data-bk-num]");
+      if (tr) focus(Number(tr.dataset.bkNum));
+    });
+    this.body.addEventListener("mouseleave", () => focus(null));
     wrapper.replaceChildren(this.table);
     wrapper.before(this.controls);
     this.windowed = query.hits.length > WINDOW_THRESHOLD;

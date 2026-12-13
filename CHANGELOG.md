@@ -32,8 +32,15 @@ release may contain incompatible changes; they are listed under "Upgrade notes".
   and labels are left out when copying an alignment.
 - Selected hits are shared by the tables, the alignments and the sidebar, and kept when
   the page is reloaded.
-- Graphics foundations for the coming result page graphics: e-value colour classes with
-  light and dark theme colours (`--bk-*` CSS variables), axis scales and SVG/PNG export.
+- A graphic summary for each query: one row per hit, its HSPs placed on the query and
+  coloured by e-value, in the order and with the filters of the hit table (the first 100
+  hits, or all of them on request). Hovering shows the details; clicking opens the
+  alignment.
+- An HSP diagram on each hit's alignment card joins every HSP's query range to its hit
+  range; minus-strand alignments cross over. Hovering shows the details; clicking jumps to
+  the HSP.
+- E-value colour classes with light and dark theme colours (`--bk-*` CSS variables), and
+  SVG/PNG export buttons on every graphic.
 
 ### Changed
 

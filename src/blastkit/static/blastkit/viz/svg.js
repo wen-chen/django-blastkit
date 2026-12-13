@@ -20,12 +20,17 @@ export const EXPORT_STYLES = [
   "visibility",
 ];
 
-/** Pure. "blast-1a2b3c4d-q1-overview.svg"; *query* is 0-based, null for report-wide graphics. */
-export function exportFileName(jobId, query, kind, ext) {
+/** Pure. "blast-1a2b3c4d-q1-overview"; *query* is 0-based, null for report-wide graphics. */
+export function exportBaseName(jobId, query, kind) {
   const job = String(jobId).replace(/[^0-9a-f]/gi, "").slice(0, 8);
   const part = query === null || query === undefined ? "" : `-q${query + 1}`;
   const name = String(kind).replace(/[^a-z0-9-]/gi, "-");
-  return `blast-${job}${part}-${name}.${ext}`;
+  return `blast-${job}${part}-${name}`;
+}
+
+/** Pure. "blast-1a2b3c4d-q1-overview.svg" */
+export function exportFileName(jobId, query, kind, ext) {
+  return `${exportBaseName(jobId, query, kind)}.${ext}`;
 }
 
 /**

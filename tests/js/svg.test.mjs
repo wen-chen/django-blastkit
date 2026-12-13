@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { exportFileName, isTransparent, styleText, tooltipPosition } from "../../src/blastkit/static/blastkit/viz/svg.js";
+import { exportFileName, exportBaseName, isTransparent, styleText, tooltipPosition } from "../../src/blastkit/static/blastkit/viz/svg.js";
 
 test("exportFileName", () => {
   const job = "1a2b3c4d-0000-4000-8000-000000000000";
