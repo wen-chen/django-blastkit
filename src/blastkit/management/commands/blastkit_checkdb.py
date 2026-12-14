@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections import Counter
-from dataclasses import dataclass, field
 from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
@@ -11,77 +10,9 @@ from django.core.management.base import BaseCommand, CommandError
 from blastkit import downloads, runner
 from blastkit.conf import settings
 from blastkit.databases import NUCLEOTIDE, PROTEIN, Database
-from blastkit.sequences import NUCLEOTIDE_LETTERS, PROTEIN_LETTERS, detect_type
+from blastkit.fasta import MAX_LOCAL_ID, scan_fasta
 
-MAX_LOCAL_ID = 50  # makeblastdb -parse_seqids rejects longer IDs
 SHOW = 5
-
-
-@dataclass
-class FastaReport:
-    sequences: int = 0
-    letters: int = 0
-    types: Counter = field(default_factory=Counter)
-    ids: Counter = field(default_factory=Counter)
-    empty: list[str] = field(default_factory=list)
-    invalid: dict[str, Counter] = field(default_factory=dict)
-    long_ids: list[str] = field(default_factory=list)
-    pipe_ids: list[str] = field(default_factory=list)
-    sequence_like_ids: list[str] = field(default_factory=list)
-    text_before_header: bool = False
-
-    @property
-    def duplicates(self) -> dict[str, int]:
-        return {i: n for i, n in self.ids.items() if n > 1}
-
-    @property
-    def main_type(self) -> str:
-        return self.types.most_common(1)[0][0] if self.types else NUCLEOTIDE
-
-
-def scan_fasta(path: Path) -> FastaReport:
-    report = FastaReport()
-    current_id: str | None = None
-    chunks: list[str] = []
-
-    def finish():
-        if current_id is None:
-            return
-        sequence = "".join(chunks).upper()
-        report.sequences += 1
-        report.letters += len(sequence)
-        if not sequence:
-            report.empty.append(current_id)
-            return
-        seq_type = detect_type(sequence)
-        report.types[seq_type] += 1
-        allowed = NUCLEOTIDE_LETTERS if seq_type == NUCLEOTIDE else PROTEIN_LETTERS
-        bad = Counter(c for c in sequence if c not in allowed and c != "-")
-        if bad:
-            report.invalid[current_id] = bad
-
-    with path.open(encoding="utf-8", errors="replace") as handle:
-        for line in handle:
-            line = line.strip()
-            if line.startswith(">"):
-                finish()
-                words = line[1:].split()
-                current_id = words[0] if words else ""
-                chunks = []
-                report.ids[current_id] += 1
-                if len(current_id) > MAX_LOCAL_ID:
-                    report.long_ids.append(current_id)
-                if "|" in current_id:
-                    report.pipe_ids.append(current_id)
-                if len(current_id) >= 10 and set(current_id.upper()) <= set("ACGTN"):
-                    report.sequence_like_ids.append(current_id)
-            elif current_id is None:
-                if line:
-                    report.text_before_header = True
-            else:
-                chunks.append("".join(line.split()))
-    finish()
-    return report
 
 
 def _examples(items) -> str:

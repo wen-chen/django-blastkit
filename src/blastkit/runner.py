@@ -321,6 +321,32 @@ _INFO_COUNT_RE = re.compile(r"([\d,]+)\s+sequences;\s+([\d,]+)\s+total")
 _INFO_VERSION_RE = re.compile(r"BLASTDB Version:\s*(\d+)")
 
 
+def makeblastdb(
+    fasta: Path,
+    out: Path,
+    db_type: str,
+    *,
+    title: str,
+    parse_seqids: bool,
+    timeout: float | None = None,
+) -> RunResult:
+    """Build a BLAST database from an uncompressed FASTA file (``blastkit_makedb``)."""
+    command = [
+        executable("makeblastdb"),
+        "-in",
+        str(fasta),
+        "-dbtype",
+        "nucl" if db_type == "nucleotide" else "prot",
+        "-out",
+        str(out),
+        "-title",
+        title,
+    ]
+    if parse_seqids:
+        command.append("-parse_seqids")
+    return _check(_run(command, timeout), "makeblastdb")
+
+
 def database_info(path: Path, db_type: str, *, timeout: float = 60) -> DatabaseInfo:
     """Summary of a BLAST database via ``blastdbcmd`` (used by ``blastkit_checkdb``)."""
     dbtype = "nucl" if db_type == "nucleotide" else "prot"

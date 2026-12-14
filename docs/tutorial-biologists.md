@@ -48,25 +48,30 @@ You now have a `manage.py` file and a `labblast/` folder with the settings.
 
 ## 4. Build your BLAST databases
 
-Put your FASTA files in a `data/` folder and build one database per file. For a
-nucleotide FASTA file:
+Put your FASTA files in a `data/` folder and build one database per file:
 
 ```bash
 mkdir -p data blastdb
 cp /path/to/transcripts.fa data/
-~/programs/ncbi-blast-2.17.0+/bin/makeblastdb -in data/transcripts.fa -dbtype nucl \
-    -parse_seqids -out blastdb/transcripts
+uv run django-blastkit --blast-bin ~/programs/ncbi-blast-2.17.0+/bin \
+    makedb data/transcripts.fa --out blastdb/transcripts --title "My transcripts"
 ```
 
-For proteins use `-dbtype prot`. If `makeblastdb` complains about duplicate IDs, check the
-file (this works after step 5):
+`makedb` finds out whether the file holds nucleotide or protein sequences, accepts
+gzip-compressed files (`transcripts.fa.gz`), and indexes the sequence IDs
+(`makeblastdb -parse_seqids`) when they allow it. If they do not (for example duplicate
+IDs), it builds the database without the index and tells you why; everything still works,
+only full sequence downloads are slower for very large databases. At the end it prints
+the lines to add to your settings in step 5.
+
+To see every problem in a FASTA file (duplicate IDs, invalid characters, empty
+sequences), check it first (this works after step 5):
 
 ```bash
 uv run python manage.py blastkit_checkdb data/transcripts.fa
 ```
 
-It lists the problems and prints the `makeblastdb` command to use (usually the same
-command without `-parse_seqids`).
+You can also run `makeblastdb` yourself; `blastkit_checkdb` prints a suitable command.
 
 Optionally, save one or two example query sequences in `data/example.fa`; they will be
 offered on the search page with a "Use example" button.

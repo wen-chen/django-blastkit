@@ -20,7 +20,12 @@ uv add django-blastkit        # or: pip install django-blastkit
 makeblastdb -in transcripts.fa -dbtype nucl -parse_seqids -out blastdb/transcripts
 ```
 
-Not sure whether your FASTA file can be built with `-parse_seqids`? Run
+Or let django-blastkit choose the options: `django-blastkit makedb transcripts.fa --out
+blastdb/transcripts` detects the sequence type, uses `-parse_seqids` when the IDs allow it,
+and prints the settings entry for step 3 (add `--blast-bin DIR` if BLAST+ is not on your
+`PATH`; `python manage.py blastkit_makedb` does the same inside a project).
+
+Not sure whether your FASTA file is clean? Run
 `python manage.py blastkit_checkdb transcripts.fa` after step 3; it reports duplicate IDs,
 invalid characters and other problems, and suggests a `makeblastdb` command.
 

@@ -32,6 +32,9 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Bio-Informatics",
 ]
 
+[project.scripts]
+django-blastkit = "blastkit.cli:main"
+
 [project.urls]
 Homepage = "https://github.com/wen-chen/django-blastkit"
 Documentation = "https://www.biochen.org/django-blastkit/docs/"
