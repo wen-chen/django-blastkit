@@ -57,6 +57,17 @@ def links_only(hits, database):
     }
 
 
+def by_ref(hits, database):
+    """A value by ref for the first query, by ID for the others."""
+    return {
+        "columns": [{"key": "where", "label": "Where"}],
+        "hits": {
+            **{hit.id: {"where": "by id"} for hit in hits},
+            **{hit.ref: {"where": "by ref"} for hit in hits if hit.ref.startswith("0.")},
+        },
+    }
+
+
 def broken(hits, database):
     raise RuntimeError("boom")
 

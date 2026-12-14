@@ -79,7 +79,8 @@ class Annotations:
 
     - ``columns``: ``[{"key": "gene", "label": "Gene", "type": "text"}, ...]``;
       type is ``text``, ``number`` or ``link``.
-    - ``hits``: ``{hit id: {column key: value}}``; a link is ``{"text": ..., "url": ...}``.
+    - ``hits``: ``{hit ref or id: {column key: value}}``; a link is
+      ``{"text": ..., "url": ...}``. Values that depend on the query go under the ref.
     - ``hsp_links``: ``{hit ref or id: [[{"text": ..., "url": ...}, ...], ...]}``, one
       list per HSP, in the order of ``HitInfo.hsps``.
     """
@@ -287,7 +288,7 @@ def _merge(
     hsp_links = hsp_links if isinstance(hsp_links, dict) else {}
     for hit in hits:
         entry: dict[str, Any] = {}
-        row = values.get(hit.id)
+        row = values.get(hit.ref, values.get(hit.id))
         if isinstance(row, dict):
             extra = {}
             for name in own:
