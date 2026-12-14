@@ -10,6 +10,7 @@ import socket
 import stat
 import subprocess
 import sys
+import threading
 import time
 import urllib.parse
 import urllib.request
@@ -117,8 +118,16 @@ def test_worker_runs_queued_jobs(job_dir, blastkit_settings, monkeypatch):
 
     monkeypatch.setattr(jobs, "execute", execute)
     monkeypatch.setattr(serve.Worker, "cleanup", lambda self: None)
+    # The loop runs in this thread, inside the test's transaction: closing the connection
+    # there (a no-op for SQLite in memory) would break every later query on PostgreSQL.
+    monkeypatch.setattr("django.db.close_old_connections", lambda: None)
     first, second = submit(), submit()
-    worker.run()  # in this thread; returns after stop()
+    safety = threading.Timer(10, worker.stop)  # never hang the test run
+    safety.start()
+    try:
+        worker.run()  # returns after stop()
+    finally:
+        safety.cancel()
     assert done == [first.pk, second.pk] and worker.processed == 2
 
 
