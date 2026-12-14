@@ -26,6 +26,7 @@ urlpatterns = [
         name="sequence",
     ),
     path("job/<uuid:job_id>/alignment-fasta/", views.alignment_fasta, name="alignment_fasta"),
+    path("job/<uuid:job_id>/hsps/<str:fmt>/", views.hsps, name="hsps"),
     # JSON API (spec v0.3 section 5)
     path("api/", api.index, name="api"),
     path("api/databases/", api.databases, name="api_databases"),

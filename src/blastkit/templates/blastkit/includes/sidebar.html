@@ -13,6 +13,8 @@
         <li><button type="button" class="btn btn-link btn-sm p-0 text-start" data-bk-download="full"{% if sequence_mode == "none" %} data-bk-unavailable="{{ sequence_reason }}"{% endif %}>{% translate "Full sequences (FASTA)" %}</button></li>
         <li><button type="button" class="btn btn-link btn-sm p-0 text-start" data-bk-download="aligned">{% translate "Aligned regions (FASTA)" %}</button></li>
         <li><button type="button" class="btn btn-link btn-sm p-0 text-start" data-bk-download="alignments">{% translate "Alignments (FASTA)" %}</button></li>
+        {% if hsp_export %}<li><button type="button" class="btn btn-link btn-sm p-0 text-start" data-bk-download="gff3">{% translate "HSPs (GFF3)" %}</button></li>
+        <li><button type="button" class="btn btn-link btn-sm p-0 text-start" data-bk-download="bed">{% translate "HSPs (BED)" %}</button></li>{% endif %}
       </ul>
       <form method="post" hidden data-bk-download-form>{% csrf_token %}<input type="hidden" name="hits"></form>
     </section>
@@ -31,6 +33,8 @@
           <li>{% if sequence_mode != "none" %}<a data-bk-scope-link="full">{% translate "Full sequences (FASTA)" %}</a>{% else %}<span class="text-body-secondary">{% translate "Full sequences (FASTA)" %}</span>{% endif %}</li>
           <li><a data-bk-scope-link="aligned">{% translate "Aligned regions (FASTA)" %}</a></li>
           <li><a data-bk-scope-link="alignments">{% translate "Alignments (FASTA)" %}</a></li>
+          {% if hsp_export %}<li><a data-bk-scope-link="gff3">{% translate "HSPs (GFF3)" %}</a></li>
+          <li><a data-bk-scope-link="bed">{% translate "HSPs (BED)" %}</a></li>{% endif %}
         </ul>
       </div>
       <div class="small text-body-secondary">{% translate "All queries" %}</div>
@@ -38,6 +42,8 @@
         <li>{% if sequence_mode != "none" %}<a href="{% url 'blastkit:sequences' job.pk 'full' %}?scope=all">{% translate "Full sequences (FASTA)" %}</a>{% else %}<span class="text-body-secondary">{% translate "Full sequences (FASTA)" %}</span>{% endif %}</li>
         <li><a href="{% url 'blastkit:sequences' job.pk 'aligned' %}?scope=all">{% translate "Aligned regions (FASTA)" %}</a></li>
         <li><a href="{% url 'blastkit:alignment_fasta' job.pk %}?scope=all">{% translate "Alignments (FASTA)" %}</a></li>
+        {% if hsp_export %}<li><a href="{% url 'blastkit:hsps' job.pk 'gff3' %}?scope=all">{% translate "HSPs (GFF3)" %}</a></li>
+        <li><a href="{% url 'blastkit:hsps' job.pk 'bed' %}?scope=all">{% translate "HSPs (BED)" %}</a></li>{% endif %}
       </ul>
       {% if sequence_mode == "none" %}<p class="small text-body-secondary mb-2" data-bk-sequence-note>{{ sequence_reason }} {% translate "You can download the aligned regions." %}</p>{% endif %}
       <div class="small text-body-secondary">{% translate "Reports" %}</div>

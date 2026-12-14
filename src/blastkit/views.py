@@ -17,7 +17,7 @@ from django.utils.translation import ngettext
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
 
-from . import annotate, downloads, jobs, ratelimit, runner, viewdata
+from . import annotate, downloads, export, jobs, ratelimit, runner, viewdata
 from .conf import settings
 from .databases import get_database, load_databases
 from .forms import SUBJECT_CHOICE, SearchForm, evalue_label
@@ -177,6 +177,7 @@ def job(request, job_id):
     context = {"job": job, "database": _database_title(job), "parameters": _parameters(job)}
     if job.status == Job.Status.DONE:
         context["download_formats"] = list(runner.DOWNLOAD_FORMATS)
+        context["hsp_export"] = export.available(job)
         if job.is_multi_database:
             context["report_databases"] = _database_titles(job)
         context["share_url"] = request.build_absolute_uri(reverse("blastkit:job", args=[job.pk]))
@@ -253,6 +254,11 @@ def _result_page_data(job: Job, mode: str, reason: str) -> dict:
             "aligned": reverse("blastkit:sequences", args=[job.pk, "aligned"]),
             "alignments": reverse("blastkit:alignment_fasta", args=[job.pk]),
             "single": single[: -len("0/0/")] + "{query}/{hit}/",
+            **(
+                {fmt: reverse("blastkit:hsps", args=[job.pk, fmt]) for fmt in export.FORMATS}
+                if export.available(job)
+                else {}
+            ),
         },
         "limits": {
             "table_rows": settings.RESULT_TABLE_ROWS,
@@ -469,6 +475,25 @@ def alignment_fasta(request, job_id):
         return _download_error(request, job, exc)
     name = f"blast-{job.program}-{str(job.pk)[:8]}{part}-alignments.fa"
     return _fasta_response(downloads.alignment_fasta(job, selected), name)
+
+
+@require_http_methods(["GET", "POST"])
+def hsps(request, job_id, fmt):
+    """HSPs as GFF3 or BED (spec v0.3 section 9)."""
+    if fmt not in export.FORMATS:
+        raise Http404
+    job = _get_job(job_id)
+    try:
+        _done_job(job_id)
+        if not export.available(job):
+            raise downloads.DownloadError(
+                _("GFF3 and BED are only offered for searches of nucleotide sequences."), 404
+            )
+        selected, part = _selection(request, job)
+    except downloads.DownloadError as exc:
+        return _download_error(request, job, exc)
+    name = f"blast-{job.program}-{str(job.pk)[:8]}{part}-hsps.{export.FORMATS[fmt]}"
+    return _fasta_response(export.WRITERS[fmt](job, selected), name)
 
 
 @require_GET
