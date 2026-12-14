@@ -121,3 +121,10 @@ test("chordRows: query, hit, HSP count, best e-value", () => {
   const r = report("blastn", [query(0, "q1", 100, [hit(1, "A", 100, hsp(1, 50, 1, 50, 1e-30), hsp(60, 90, 1, 30, 0))])]);
   assert.deepEqual(chordRows(r, 5), [["q1", "1. A", 2, "0.0"]]);
 });
+
+test("chordData: the same ID in two databases makes two arcs", () => {
+  const a = { ...hit(1, "X", 100, hsp(1, 100, 1, 100)), db: "one" };
+  const b = { ...hit(2, "X", 100, hsp(1, 100, 1, 100)), db: "two" };
+  const chord = chordData(report("blastn", [query(0, "q", 100, [a, b])]), 5);
+  assert.deepEqual(chord.arcs.map((arc) => arc.key), ["q0", "hone|X", "htwo|X"]);
+});

@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from blastkit import downloads, jobs, runner, viewdata
+from blastkit.databases import get_database
 from blastkit.forms import SUBJECT_CHOICE, SearchForm
 from blastkit.models import Job
 from blastkit.results import parse_report
@@ -143,7 +144,7 @@ def test_submit_needs_one_target():
     with pytest.raises(ValueError, match="either"):
         jobs.submit(parsed, form.parameters, None)
     with pytest.raises(ValueError, match="either"):
-        jobs.submit(parsed, form.parameters, object(), subjects=form.subjects)
+        jobs.submit(parsed, form.parameters, get_database("nucl"), subjects=form.subjects)
 
 
 def test_queued_job(client, worker_backend):

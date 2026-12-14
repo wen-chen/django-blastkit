@@ -18,6 +18,8 @@ transcripts, Swiss-Prot, ZFLNC and CRISPRlnc; you can repeat each step there wit
 - Choose a **Database**. Leave **Program** empty to let django-blastkit pick one that
   suits your sequences and the database (blastn for nucleotide against nucleotide, blastx
   for nucleotide against protein, and so on).
+- To search several databases of the same type at once, tick them under **Also search
+  other databases** (up to five in all). See [Several databases](#several-databases).
 - To compare your sequences with a few sequences of your own instead of a database,
   choose **Sequences I enter (no database)** at the end of the database list and paste
   them (or load a file) into **Target sequences**: up to 100 sequences, 1,000,000 letters
@@ -107,6 +109,21 @@ coordinates are left out.
 
 Coordinates follow the sequence: on the minus strand the hit coordinates decrease, and in
 translated searches (blastx, tblastn) each amino acid spans three nucleotides.
+
+## Several databases
+
+When you search several databases, BLAST searches each of them with the same settings,
+and the results are combined: for every query, the hits of all databases are ranked by
+e-value (then bit score) and the best **Max. hits** are shown. The hit table gets a
+**Database** column, and each alignment card names its database.
+
+E-values depend on the size of the database, so **they are computed for each database
+separately**: a hit in a small database gets a lower e-value than the same alignment in
+a large one. Compare scores rather than e-values across databases.
+
+The hit tables (TSV) are combined in the same way, with the database's key in an extra
+last column. BLAST XML, pairwise text and BLAST JSON are BLAST's own formats and are
+offered for each database.
 
 ## Sequences and downloads
 

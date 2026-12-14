@@ -26,8 +26,12 @@ class Job(models.Model):
     )
     program = models.CharField(_("program"), max_length=20)
     task = models.CharField(_("task"), max_length=20, blank=True)
+    # The first database searched; all of them, in order, are in database_keys.
     database_key = models.CharField(_("database"), max_length=64, db_index=True)
+    database_keys = models.JSONField(_("databases"), default=list, blank=True)
     database_fingerprint = models.CharField(_("database fingerprint"), max_length=64, blank=True)
+    # Fingerprint of each database of a search in several databases, by key
+    database_fingerprints = models.JSONField(_("database fingerprints"), default=dict, blank=True)
     parameters = models.JSONField(_("parameters"), default=dict)
     query_type = models.CharField(_("query type"), max_length=12)
     queries = models.JSONField(_("queries"), default=list)
@@ -65,6 +69,36 @@ class Job(models.Model):
     @property
     def query_path(self) -> Path:
         return self.directory / "query.fa"
+
+    @property
+    def keys(self) -> list[str]:
+        """The keys of the databases searched (none for target sequences)."""
+        if self.database_keys:
+            return list(self.database_keys)
+        return [self.database_key] if self.database_key else []
+
+    @property
+    def is_multi_database(self) -> bool:
+        return len(self.keys) > 1
+
+    def database_directory(self, number: int) -> Path:
+        """Files of the *number*-th database (from 1) of a search in several databases."""
+        return self.directory / f"db-{number}"
+
+    @property
+    def json_paths(self) -> list[Path]:
+        """BLAST JSON results: one per database of a search in several databases."""
+        if self.is_multi_database:
+            return [
+                self.database_directory(n) / self.json_path.name
+                for n in range(1, len(self.keys) + 1)
+            ]
+        return [self.json_path]
+
+    def fingerprint_of(self, key: str) -> str:
+        if self.is_multi_database:
+            return self.database_fingerprints.get(key, "")
+        return self.database_fingerprint
 
     @property
     def subject_path(self) -> Path:

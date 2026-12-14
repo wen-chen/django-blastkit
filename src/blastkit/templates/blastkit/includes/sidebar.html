@@ -44,9 +44,16 @@
       <ul class="list-unstyled small mb-0 bk-report-links">
         <li><a href="{% url 'blastkit:download' job.pk 'tsv' %}">{% translate "Hit table (TSV)" %}</a></li>
         <li><a href="{% url 'blastkit:download' job.pk 'tsv-full' %}">{% translate "Full table (TSV)" %}</a></li>
+        {% for key, title in report_databases %}
+    <li class="mt-1 text-body-secondary">{{ title }}</li>
+    <li><a href="{% url 'blastkit:download' job.pk 'xml' %}?db={{ key|urlencode }}">{% translate "BLAST XML" %}</a></li>
+    <li><a href="{% url 'blastkit:download' job.pk 'txt' %}?db={{ key|urlencode }}">{% translate "Pairwise text" %}</a></li>
+    <li><a href="{% url 'blastkit:download' job.pk 'json' %}?db={{ key|urlencode }}">{% translate "BLAST JSON" %}</a></li>
+    {% empty %}
         <li><a href="{% url 'blastkit:download' job.pk 'xml' %}">{% translate "BLAST XML" %}</a></li>
         <li><a href="{% url 'blastkit:download' job.pk 'txt' %}">{% translate "Pairwise text" %}</a></li>
         <li><a href="{% url 'blastkit:download' job.pk 'json' %}">{% translate "BLAST JSON" %}</a></li>
+        {% endfor %}
       </ul>
     </section>
   </details>

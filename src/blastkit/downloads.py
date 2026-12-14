@@ -212,9 +212,9 @@ def _with_alignments(job: Job, selected: Iterable[Selected]):
 
 def unique_hits(selected: Iterable[Selected]) -> list[dict[str, Any]]:
     """Hits by sequence: a sequence hit by several queries is written once."""
-    seen: dict[str, dict[str, Any]] = {}
+    seen: dict[tuple[str, str], dict[str, Any]] = {}
     for item in selected:
-        seen.setdefault(item.hit["seqid"], item.hit)
+        seen.setdefault((item.hit.get("db", ""), item.hit["seqid"]), item.hit)
     return list(seen.values())
 
 
@@ -227,6 +227,8 @@ def full_sequences(job: Job, selected: Iterable[Selected]) -> Iterator[str]:
     """
     if job.is_subject_search:
         database, mode = None, SUBJECT
+    elif job.is_multi_database:
+        database, mode = None, "multi"
     else:
         database = _current_database(job)
         mode = sequence_mode(database)
@@ -249,6 +251,41 @@ def full_sequences(job: Job, selected: Iterable[Selected]) -> Iterator[str]:
         )
     if mode == SUBJECT:
         return _TemporaryFasta(_subject_records(job, hits), ())
+    if mode == "multi":
+        return _TemporaryFasta(_multi_records(job, hits), ())
+    records, temporary = _database_records(job, database, mode, hits)
+    return _TemporaryFasta(records, temporary)
+
+
+def _multi_records(job: Job, hits: list[dict[str, Any]]) -> list[tuple[dict[str, Any], str]]:
+    """Records of hits from several databases, fetched database by database."""
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for hit in hits:
+        groups.setdefault(hit.get("db", ""), []).append(hit)
+    found: dict[int, str] = {}
+    for key, group in groups.items():
+        database = _current_database(job, key)
+        mode = sequence_mode(database)
+        if mode == NONE:
+            raise DownloadError(
+                _("Full sequences are not available for %(database)s.")
+                % {"database": database.title}
+                + " "
+                + _("You can download the aligned regions."),
+                409,
+            )
+        records, temporary = _database_records(job, database, mode, group)
+        try:
+            for hit, sequence in records:
+                found[id(hit)] = sequence
+        finally:
+            for path in temporary:
+                path.unlink(missing_ok=True)
+    return [(hit, found[id(hit)]) for hit in hits if id(hit) in found]
+
+
+def _database_records(job: Job, database: Database, mode: str, hits: list[dict[str, Any]]):
+    """Records ``(hit, sequence)`` from *database*, and the temporary files to remove."""
     stem = viewdata.view_dir(job) / f"tmp-{secrets.token_hex(8)}"
     entries = stem.with_name(stem.name + "-entries.txt")
     output = stem.with_name(stem.name + "-out.txt")
@@ -275,7 +312,7 @@ def full_sequences(job: Job, selected: Iterable[Selected]) -> Iterator[str]:
         entries.unlink(missing_ok=True)
         output.unlink(missing_ok=True)
         raise
-    return _TemporaryFasta(records, (entries, output))
+    return records, (entries, output)
 
 
 def read_fasta(path: Path) -> dict[str, str]:
@@ -308,12 +345,13 @@ def _subject_records(job: Job, hits: list[dict[str, Any]]) -> list[tuple[dict[st
     return records
 
 
-def _current_database(job: Job) -> Database:
-    database = get_database(job.database_key)
+def _current_database(job: Job, key: str | None = None) -> Database:
+    key = job.database_key if key is None else key
+    database = get_database(key)
     if (
         database is None
         or not database.exists()
-        or database.fingerprint() != job.database_fingerprint
+        or database.fingerprint() != job.fingerprint_of(key)
     ):
         raise DownloadError(
             _(

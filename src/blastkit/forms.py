@@ -42,6 +42,12 @@ class SearchForm(forms.Form):
     database = forms.ChoiceField(
         label=_("Database"), widget=forms.Select(attrs={"class": "form-select"})
     )
+    extra_databases = forms.MultipleChoiceField(
+        label=_("Also search"),
+        required=False,
+        widget=forms.CheckboxSelectMultiple(attrs={"class": "form-check-input"}),
+        help_text=_("Databases of the same type, searched with the same settings."),
+    )
     subject = forms.CharField(
         label=_("Target sequences"),
         required=False,
@@ -99,6 +105,7 @@ class SearchForm(forms.Form):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.databases = load_databases()
+        self.fields["extra_databases"].choices = [(db.key, db.title) for db in self.databases]
         self.fields["database"].choices = [(db.key, db.title) for db in self.databases] + [
             (SUBJECT_CHOICE, _("Sequences I enter (no database)"))
         ]
@@ -121,7 +128,8 @@ class SearchForm(forms.Form):
         self.fields["preset"].initial = settings.DEFAULT_PRESET
         self.parsed: ParsedQueries | None = None
         self.subjects: ParsedQueries | None = None
-        self.database: Database | None = None
+        self.database: Database | None = None  # the first of selected_databases
+        self.selected_databases: list[Database] = []
         self.parameters: SearchParameters | None = None
 
     def clean_sequence(self):
@@ -151,6 +159,35 @@ class SearchForm(forms.Form):
         except SequenceError as exc:
             self.add_error("subject", str(exc))
 
+    def _clean_extra_databases(self, cleaned) -> bool:
+        """Set selected_databases: the database and the extra ones (spec v0.3 section 7)."""
+        selected = [self.database]
+        for key in cleaned.get("extra_databases") or []:
+            database = get_database(key)
+            if database is not None and database not in selected:
+                selected.append(database)
+        others = [db for db in selected if db.type != self.database.type]
+        if others:
+            self.add_error(
+                "extra_databases",
+                gettext("%(names)s: not a %(type)s database like %(first)s.")
+                % {
+                    "names": ", ".join(db.title for db in others),
+                    "type": gettext(self.database.type),
+                    "first": self.database.title,
+                },
+            )
+            return False
+        limit = settings.MAX_DATABASES_PER_SEARCH
+        if len(selected) > limit:
+            self.add_error(
+                "extra_databases",
+                gettext("Search at most %(count)d databases at a time.") % {"count": limit},
+            )
+            return False
+        self.selected_databases = selected
+        return True
+
     def clean(self):
         cleaned = super().clean()
         if self.is_subject_search:
@@ -158,7 +195,9 @@ class SearchForm(forms.Form):
             if self.parsed is None or self.subjects is None:
                 return cleaned
             db_type = self.subjects.type
-        elif self.parsed is None or self.database is None:
+        elif (
+            self.database is None or not self._clean_extra_databases(cleaned) or self.parsed is None
+        ):
             return cleaned
         else:
             db_type = self.database.type

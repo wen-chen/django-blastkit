@@ -2,7 +2,7 @@
 // overviewLayout() and the label helpers are pure and tested in Node.js.
 
 import { EVALUE_LABELS, evalueClass } from "./colors.js";
-import { HSP, isReverse } from "./data.js";
+import { HSP, databaseTitles, isReverse } from "./data.js";
 import { hspLabel, hspTooltip, unit } from "./labels.js";
 import { formatPosition, linearScale, ticks } from "./scale.js";
 import { el, exportBaseName, exportButtons } from "./svg.js";
@@ -74,8 +74,9 @@ export function legendLayout(x, y, width) {
 }
 
 /** Pure. Tooltip lines for a row label: the hit's ID and description. */
-export function rowTooltip(hit) {
-  return [`${hit.num}. ${hit.id}`, hit.description].filter(Boolean);
+export function rowTooltip(hit, dbTitles = null) {
+  const db = dbTitles ? `Database: ${dbTitles.get(hit.db) || hit.db}` : "";
+  return [`${hit.num}. ${hit.id}`, hit.description, db].filter(Boolean);
 }
 
 // -- DOM ---------------------------------------------------------------------------
@@ -129,6 +130,7 @@ export class Overview {
     this.program = report.program;
     this.limit = (data.limits && data.limits.overview_hits) || 100;
     this.jobId = data.job;
+    this.dbTitles = databaseTitles(data);
     this.tooltip = tooltip;
     this.onReveal = onReveal;
     this.hits = query.hits;
@@ -273,7 +275,7 @@ export class Overview {
         return;
       }
       const index = event.target.dataset.hsp;
-      const lines = index === undefined ? rowTooltip(hit) : hspTooltip(hit, Number(index), this.program);
+      const lines = index === undefined ? rowTooltip(hit, this.dbTitles) : hspTooltip(hit, Number(index), this.program);
       this.tooltip.show(lines, { x: event.clientX, y: event.clientY });
     });
     svg.addEventListener("pointerleave", () => this.tooltip.hide());

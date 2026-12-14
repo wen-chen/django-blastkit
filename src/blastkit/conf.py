@@ -25,6 +25,7 @@ DEFAULTS: dict[str, Any] = {
     # Sequences entered as the target instead of a database (spec v0.3 section 6)
     "MAX_SUBJECTS": 100,
     "MAX_SUBJECT_LENGTH": 1_000_000,  # all target sequences together
+    "MAX_DATABASES_PER_SEARCH": 5,  # spec v0.3 section 7
     "MAX_TARGET_SEQS_CHOICES": [10, 50, 100, 250, 500],
     "DEFAULT_MAX_TARGET_SEQS": 50,
     "EVALUE_CHOICES": [10, 1, 1e-3, 1e-5, 1e-10, 1e-20, 1e-50, 1e-100],
@@ -70,6 +71,7 @@ POSITIVE_INT_SETTINGS = (
     "SEQUENCE_VIEW_MAX_LENGTH",
     "MAX_SUBJECTS",
     "MAX_SUBJECT_LENGTH",
+    "MAX_DATABASES_PER_SEARCH",
 )
 
 JOB_BACKENDS = ("worker", "inline")

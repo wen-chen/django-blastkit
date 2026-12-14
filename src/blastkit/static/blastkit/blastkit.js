@@ -250,6 +250,26 @@ function setupSearch(root) {
       : db ? db.description : "";
     root.querySelector("[data-bk-example]").disabled = !(db && db.example);
     if (subjectBox) subjectBox.hidden = !isSubject();
+    updateExtraDatabases();
+  }
+
+  // "Also search": other databases of the same type as the chosen one (spec v0.3 7).
+  const extras = root.querySelector("[data-bk-extra-databases]");
+  function updateExtraDatabases() {
+    if (!extras) return;
+    const db = data.databases[database.value];
+    let offered = 0;
+    for (const item of extras.querySelectorAll("[data-bk-extra-database]")) {
+      const key = item.dataset.bkExtraDatabase;
+      const other = data.databases[key];
+      const usable = Boolean(db && other && key !== database.value && other.type === db.type);
+      const box = item.querySelector("input");
+      item.hidden = !usable;
+      box.disabled = !usable;
+      if (!usable) box.checked = false;
+      if (usable) offered += 1;
+    }
+    extras.hidden = offered === 0;
   }
 
   function refresh() {

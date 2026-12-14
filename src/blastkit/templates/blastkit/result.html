@@ -15,13 +15,14 @@
   <input type="text" class="form-control form-control-sm mb-2 font-monospace" data-bk-copy-field readonly aria-label="{% translate 'Link to these results' %}" hidden>
 
   <ul class="list-inline small bk-summary mb-3">
-    <li class="list-inline-item"><span class="text-body-secondary">{% translate "Database" %}:</span> {{ database }}</li>
+    <li class="list-inline-item"><span class="text-body-secondary">{% if report_databases %}{% translate "Databases" %}{% else %}{% translate "Database" %}{% endif %}:</span> {{ database }}</li>
     {% for label, value in parameters %}<li class="list-inline-item"><span class="text-body-secondary">{{ label }}:</span> {{ value }}</li>{% endfor %}
     <li class="list-inline-item"><span class="text-body-secondary">{% translate "BLAST+" %}:</span> {{ job.blast_version|default:"–" }}</li>
     <li class="list-inline-item"><span class="text-body-secondary">{% translate "Submitted" %}:</span> {{ job.created_at|date:"Y-m-d H:i" }}</li>
     <li class="list-inline-item"><span class="text-body-secondary">{% translate "Run time" %}:</span> {{ job.elapsed|bk_seconds }}</li>
     <li class="list-inline-item"><span class="text-body-secondary">{% translate "Results kept until" %}:</span> {{ job.expires_at|date:"Y-m-d" }}</li>
   </ul>
+  {% if report_databases %}<p class="small text-body-secondary mb-3" data-bk-evalue-note>{% translate "E-values are computed for each database separately." %}</p>{% endif %}
 
   {% if too_large %}
   <div class="alert alert-warning" role="status">
