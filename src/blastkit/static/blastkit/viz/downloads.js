@@ -42,7 +42,13 @@ export function selectionProblem(count, max, unavailable) {
 export function setupDownloads(root, { data, report, selection, current = 0 }) {
   const sequences = data.sequences;
   if (!sequences) return;
-  const urls = { full: sequences.full, aligned: sequences.aligned, alignments: sequences.alignments };
+  const urls = {
+    full: sequences.full,
+    aligned: sequences.aligned,
+    alignments: sequences.alignments,
+    gff3: sequences.gff3,
+    bed: sequences.bed,
+  };
   const max = (data.limits && data.limits.max_download_sequences) || 5000;
 
   const panel = root.querySelector("[data-bk-selection]");

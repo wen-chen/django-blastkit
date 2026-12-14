@@ -147,6 +147,7 @@ In the sidebar, the same downloads are offered for the **selected hits**, **this
 | Full sequences (FASTA) | The whole hit sequences, taken from the BLAST database |
 | Aligned regions (FASTA) | Only the part of each hit that aligned, in the same orientation as the alignment |
 | Alignments (FASTA) | Query and hit of each HSP, with gaps, ready for an alignment viewer |
+| HSPs (GFF3), HSPs (BED) | Where each HSP lies on the hit sequence, for a genome browser (nucleotide databases only) |
 
 Under **Reports** are the complete results:
 
@@ -155,6 +156,14 @@ Under **Reports** are the complete results:
 | Hit table (TSV) | BLAST's tabular format (`-outfmt 6`), one line per HSP |
 | Full table (TSV) | 26 columns with a header row, including descriptions, lengths, strands, frames and query cover; easy to open in a spreadsheet |
 | BLAST XML, Pairwise text, BLAST JSON | BLAST+'s own formats, for other programs |
+
+**GFF3 and BED** put the HSPs on the hit (database) sequences, so you can show them in a
+genome browser such as IGV, JBrowse or UCSC next to the genome the database was built
+from. Each HSP is one line, on the strand of the hit; in GFF3 the HSPs of a hit are
+grouped under a `match` line, with the query and its coordinates in `Target`. In BED
+the name is the query ID and the HSP (`q1|3b`: hit 3, HSP b), the score is the bit
+score (at most 1000), and the e-value and identity follow in two more columns. For
+several databases, a `db` attribute or column says where each hit comes from.
 
 Some databases cannot provide full sequences (for example very large ones that were not
 built for it). Their full-sequence downloads are then unavailable, and the sidebar says why; aligned

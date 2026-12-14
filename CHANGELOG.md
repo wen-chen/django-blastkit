@@ -9,6 +9,9 @@ release may contain incompatible changes; they are listed under "Upgrade notes".
 
 ### Added
 
+- HSPs as GFF3 and BED, for genome browsers: "HSPs (GFF3)" and "HSPs (BED)" in the
+  sidebar (selected hits, this query, all queries) and `hsps` in the API job status.
+  Coordinates are on the hit sequences; offered for blastn, tblastn and tblastx.
 - Extra hit columns and links from the host site: a database's `hit_annotator` function
   receives all hits of a search at once and returns columns (text, numbers or links)
   and links for each HSP, for example to JBrowse 2, UCSC or IGV. They are shown in the

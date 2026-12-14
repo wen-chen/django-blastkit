@@ -91,6 +91,10 @@ Errors are JSON objects with `error` (a message) and `code`:
       "full": ".../sequences/full/",
       "aligned": ".../sequences/aligned/",
       "alignments": ".../alignment-fasta/"
+    },
+    "hsps": {
+      "gff3": ".../hsps/gff3/",
+      "bed": ".../hsps/bed/"
     }
   }
 }
@@ -98,7 +102,7 @@ Errors are JSON objects with `error` (a message) and `code`:
 
 `status` is `queued`, `running`, `done` or `failed`. While a search waits,
 `queue_position` is its place in the queue (1: next). A failed search has a message in
-`error`. `report`, `downloads` and `sequences` appear when the search is `done`:
+`error`. `report`, `downloads`, `sequences` and `hsps` appear when the search is `done`:
 
 - `downloads` are BLAST's own formats: BLAST JSON, tabular (`-outfmt 6`), BLAST XML,
   pairwise text and a tabular file with more columns and a header line. For a search in
@@ -106,8 +110,12 @@ Errors are JSON objects with `error` (a message) and `code`:
   column), and `json`, `xml` and `txt` are objects with one URL per database key.
 - `report` is the summary the result page uses: queries, hits and HSPs.
 - `sequences` give FASTA files of the hits' full sequences, of the aligned regions, and
-  of the alignments; add `?scope=query&query=0` for one query (when the database allows
-  full sequences, see `api/databases/`).
+  of the alignments. Add `?scope=all` for all queries, `?scope=query&query=0` for one
+  query (0-based), or `?hits=0.1,0.5` for hits by query index and hit number. Full
+  sequences need a database that allows them (see `api/databases/`).
+- `hsps` give the HSPs as GFF3 or BED, in the coordinates of the hit sequences, with the
+  same parameters as `sequences`. They are only offered when the targets are nucleotide
+  sequences (blastn, tblastn, tblastx).
 
 Poll the status URL every few seconds (2 or more); results are kept for
 `RESULT_RETENTION_DAYS` days.

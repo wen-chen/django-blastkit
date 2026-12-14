@@ -21,7 +21,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_exempt
 
-from . import downloads, jobs, ratelimit, runner
+from . import downloads, export, jobs, ratelimit, runner
 from .conf import settings
 from .databases import load_databases
 from .forms import SUBJECT_CHOICE, SearchForm, evalue_label
@@ -296,6 +296,10 @@ def job_data(request, job: Job) -> dict[str, Any]:
             "aligned": _url(request, "blastkit:sequences", job.pk, "aligned"),
             "alignments": _url(request, "blastkit:alignment_fasta", job.pk),
         }
+        if export.available(job):
+            urls["hsps"] = {
+                fmt: _url(request, "blastkit:hsps", job.pk, fmt) for fmt in export.FORMATS
+            }
     return {
         "id": str(job.pk),
         "status": job.status,
