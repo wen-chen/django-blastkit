@@ -7,6 +7,8 @@ release may contain incompatible changes; they are listed under "Upgrade notes".
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-14
+
 ### Added
 
 - When a search finishes, its result is also prepared for the interactive result page:
@@ -126,5 +128,6 @@ First release.
 - `blastkit_cleanup` and `blastkit_checkdb` commands; Django admin for jobs.
 - System checks for BLAST+, database files and settings.
 
-[Unreleased]: https://github.com/wen-chen/django-blastkit/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/wen-chen/django-blastkit/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/wen-chen/django-blastkit/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/wen-chen/django-blastkit/releases/tag/v0.1.0
