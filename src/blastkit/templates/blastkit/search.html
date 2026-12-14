@@ -1,6 +1,9 @@
 {% load i18n %}
 <div class="bk bk-search">
-  <h1 class="h3 mb-3">{% translate "BLAST search" %}</h1>
+  <div class="d-flex justify-content-between align-items-baseline flex-wrap gap-2 mb-3">
+    <h1 class="h3 mb-0">{% translate "BLAST search" %}</h1>
+    {% if show_history %}<a class="small" href="{% url 'blastkit:history' %}" data-bk-history-link>{% translate "History" %}</a>{% endif %}
+  </div>
   {{ page_data|json_script:"bk-page-data" }}
   <form method="post" class="bk-form" novalidate>
     {% csrf_token %}

@@ -6,6 +6,7 @@ app_name = "blastkit"
 
 urlpatterns = [
     path("", views.search, name="search"),
+    path("history/", views.history_page, name="history"),
     path("job/<uuid:job_id>/", views.job, name="job"),
     path("job/<uuid:job_id>/status.json", views.job_status, name="job_status"),
     path("job/<uuid:job_id>/download/<str:fmt>/", views.download, name="download"),

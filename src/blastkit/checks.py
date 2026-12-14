@@ -177,6 +177,15 @@ def check_settings(app_configs: Any = None, **kwargs: Any) -> list[Any]:
 
     for message in search_default_errors():
         messages.append(Error(message, id="blastkit.E007"))
+    history_size = settings.HISTORY_SIZE
+    if isinstance(history_size, bool) or not isinstance(history_size, int) or history_size < 0:
+        messages.append(
+            Error(
+                f'BLASTKIT["HISTORY_SIZE"] is {history_size!r}; it must be a whole number '
+                "(0 turns the search history off).",
+                id="blastkit.E008",
+            )
+        )
     for name in POSITIVE_INT_SETTINGS:
         value = getattr(settings, name)
         if isinstance(value, bool) or not isinstance(value, int) or value < 1:

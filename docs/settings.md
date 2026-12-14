@@ -33,6 +33,7 @@ can be found, that every database exists, and that the configuration is valid.
 | `RESULT_RETENTION_DAYS` | `30` | Results older than this are no longer shown, and are deleted by `blastkit_cleanup`. |
 | `WORKER_POLL_INTERVAL` | `2` | Seconds the worker waits between queue checks when idle. |
 | `API_ENABLED` | `True` | Offer the [JSON API](api.md) under `api/`. `False`: its URLs return 404. |
+| `HISTORY_SIZE` | `20` | Searches listed on the "History" page of each browser (kept in a signed cookie, `blastkit_history`). `0` turns the history off. |
 
 ## Result page
 
@@ -182,7 +183,7 @@ refused with a message asking the user to run the search again.
 | `blastkit.E005` | `JOB_DIR` is inside a publicly served directory. |
 | `blastkit.E006` | `JOB_BACKEND` is not `"worker"` or `"inline"`. |
 | `blastkit.E007` | `DEFAULT_PRESET` or `DEFAULT_WORD_SIZE` is invalid. |
-| `blastkit.E008` | A result page setting (`RESULT_TABLE_ROWS`, `MAX_RESULT_BYTES`, ...) is not a positive whole number. |
+| `blastkit.E008` | A result page setting (`RESULT_TABLE_ROWS`, `MAX_RESULT_BYTES`, ...) is not a positive whole number, or `HISTORY_SIZE` is not a whole number of 0 or more. |
 | `blastkit.E009` | `RATE_LIMIT` is not a dictionary or `None`, has unknown keys, or a value that is not a positive whole number or `None`. |
 | `blastkit.E010` | `CLIENT_IP_HEADER` is not a `request.META` key such as `"HTTP_X_FORWARDED_FOR"`. |
 | `blastkit.W001` | BLAST+ is older than 2.12.0. |

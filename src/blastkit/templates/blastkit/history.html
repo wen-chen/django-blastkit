@@ -1,0 +1,43 @@
+{% load i18n %}{% url "blastkit:search" as search_url %}
+<div class="bk bk-history">
+  <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+    <h1 class="h3 mb-0">{% translate "Search history" %}</h1>
+    <a class="btn btn-sm btn-outline-primary" href="{{ search_url }}">{% translate "New search" %}</a>
+  </div>
+  <p class="small text-body-secondary">{% translate "Your recent searches in this browser. Anyone with a search's link can view it until it expires." %}</p>
+  {% if rows %}
+  <div class="table-responsive">
+    <table class="table table-sm align-middle bk-history-table">
+      <thead>
+        <tr>
+          <th scope="col">{% translate "Submitted" %}</th>
+          <th scope="col">{% translate "Status" %}</th>
+          <th scope="col">{% translate "Database" %}</th>
+          <th scope="col">{% translate "Program" %}</th>
+          <th scope="col">{% translate "Queries" %}</th>
+          <th scope="col"><span class="visually-hidden">{% translate "Actions" %}</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td class="text-nowrap">{{ row.job.created_at|date:"Y-m-d H:i" }}</td>
+          <td>{{ row.job.get_status_display }}</td>
+          <td>{{ row.database }}</td>
+          <td>{{ row.job.program }}</td>
+          <td>{{ row.job.query_count }}{% if row.first_query %} <span class="font-monospace text-body-secondary">({{ row.first_query }}{% if row.job.query_count > 1 %}, …{% endif %})</span>{% endif %}</td>
+          <td class="text-nowrap text-end">
+            <a href="{% url 'blastkit:job' row.job.pk %}">{% translate "Open" %}</a>
+            <a class="ms-2" href="{{ search_url }}?job={{ row.job.pk }}">{% translate "Edit search" %}</a>
+            <form method="post" class="d-inline ms-2">{% csrf_token %}<input type="hidden" name="remove" value="{{ row.job.pk }}"><button type="submit" class="btn btn-link btn-sm p-0 align-baseline" aria-label="{% blocktranslate with time=row.job.created_at|date:'Y-m-d H:i' %}Remove the search from {{ time }} from the history{% endblocktranslate %}">{% translate "Remove" %}</button></form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <form method="post">{% csrf_token %}<input type="hidden" name="clear" value="1"><button type="submit" class="btn btn-sm btn-outline-secondary">{% translate "Clear history" %}</button></form>
+  {% else %}
+  <p>{% translate "No searches yet." %} <a href="{{ search_url }}">{% translate "Start a search" %}</a></p>
+  {% endif %}
+</div>
