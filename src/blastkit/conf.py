@@ -44,6 +44,13 @@ DEFAULTS: dict[str, Any] = {
     "MAX_DOWNLOAD_SEQUENCES": 5000,
     "SEQUENCE_TIMEOUT": 30,
     "SEQUENCE_VIEW_MAX_LENGTH": 10_000,
+    # Rate limits (spec v0.3 section 4); a missing key keeps its default, None turns it off.
+    "RATE_LIMIT": {
+        "SUBMISSIONS_PER_MINUTE": 10,
+        "SUBMISSIONS_PER_DAY": 500,
+        "QUEUED_PER_CLIENT": 3,
+    },
+    "CLIENT_IP_HEADER": None,  # e.g. "HTTP_X_FORWARDED_FOR", only behind a trusted proxy
 }
 
 # Settings that must be positive whole numbers (check blastkit.E008).
@@ -78,6 +85,11 @@ class BlastkitSettings:
                 base = getattr(django_settings, "BASE_DIR", None) or Path.cwd()
                 value = Path(base) / "blastkit_jobs"
             return Path(value)
+        if name == "RATE_LIMIT":
+            defaults = DEFAULTS["RATE_LIMIT"]
+            if value is None:  # all limits off
+                return dict.fromkeys(defaults)
+            return {**defaults, **value} if isinstance(value, dict) else value
         if name == "LOAD_BOOTSTRAP" and value is None:
             return self.BASE_TEMPLATE == DEFAULTS["BASE_TEMPLATE"]
         return value

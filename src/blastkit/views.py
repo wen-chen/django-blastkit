@@ -16,7 +16,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
 
-from . import downloads, jobs, runner, viewdata
+from . import downloads, jobs, ratelimit, runner, viewdata
 from .conf import settings
 from .databases import get_database, load_databases
 from .forms import SearchForm, evalue_label
@@ -111,11 +111,19 @@ def _edit_initial(job: Job) -> dict:
 @require_http_methods(["GET", "POST"])
 def search(request):
     edit_job, edit_asked = None, False
+    limited = None
     if request.method == "POST":
         form = SearchForm(request.POST)
         if form.is_valid():
-            job = jobs.submit(form.parsed, form.parameters, form.database)
-            return redirect("blastkit:job", job_id=job.pk)
+            client = ratelimit.client_id(request)
+            try:
+                ratelimit.check(client)
+            except ratelimit.Limited as exc:
+                limited = exc
+                form.add_error(None, exc.message)
+            else:
+                job = jobs.submit(form.parsed, form.parameters, form.database, client=client)
+                return redirect("blastkit:job", job_id=job.pk)
     else:
         edit_job, edit_asked = _edited_job(request)
         form = SearchForm(initial=_edit_initial(edit_job) if edit_job else None)
@@ -128,7 +136,7 @@ def search(request):
             for db in databases
         },
     }
-    return render_page(
+    response = render_page(
         request,
         "blastkit/search.html",
         {
@@ -141,7 +149,11 @@ def search(request):
                 edit_job and not any(db.key == edit_job.database_key for db in databases)
             ),
         },
+        status=429 if limited else 200,
     )
+    if limited:
+        response["Retry-After"] = str(limited.retry_after)
+    return response
 
 
 @never_cache

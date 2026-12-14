@@ -122,6 +122,24 @@ python manage.py blastkit_checkdb /path/to/blastdb/name
 Failed searches appear in the Django admin under "BLAST jobs", with the full command and
 BLAST+ error output.
 
+## Behind a reverse proxy
+
+blastkit limits how many searches each client may submit (see
+[Rate limits](settings.md#rate-limits)). Behind nginx or Apache, `REMOTE_ADDR` is the
+proxy's address, so all users would share one limit. Pass the client's address in a
+header and tell blastkit which one:
+
+```nginx
+location / {
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_pass http://127.0.0.1:8000;
+}
+```
+
+```python
+BLASTKIT = {..., "CLIENT_IP_HEADER": "HTTP_X_REAL_IP"}
+```
+
 ## Updating a database
 
 Rebuild the database with `makeblastdb` under the same path. Existing results stay
@@ -133,3 +151,6 @@ search again. The JSON download always works.
 
 blastkit sets `BLAST_USAGE_REPORT=false` for every BLAST+ process, so BLAST+ does not send
 usage reports to NCBI.
+
+blastkit does not store the IP addresses of users; for the rate limits each search keeps a
+keyed hash of the address (see [Rate limits](settings.md#rate-limits)).

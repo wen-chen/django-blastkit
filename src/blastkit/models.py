@@ -36,6 +36,8 @@ class Job(models.Model):
     query_length = models.PositiveIntegerField(_("total query length"), default=0)
     blast_version = models.CharField(_("BLAST+ version"), max_length=32, blank=True)
     worker = models.CharField(_("worker"), max_length=255, blank=True)
+    # A keyed hash of the submitter's address, for the rate limits; never the address itself.
+    client = models.CharField(_("client"), max_length=16, blank=True, db_index=True)
     created_at = models.DateTimeField(_("created"), default=timezone.now, db_index=True)
     started_at = models.DateTimeField(_("started"), null=True, blank=True)
     finished_at = models.DateTimeField(_("finished"), null=True, blank=True)
