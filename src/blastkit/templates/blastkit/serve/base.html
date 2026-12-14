@@ -1,0 +1,21 @@
+{% load i18n %}<!doctype html>
+{% get_current_language as LANGUAGE_CODE %}
+<html lang="{{ LANGUAGE_CODE|default:'en' }}" data-bk-theme="auto">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>{{ blastkit_serve.title }}</title>
+</head>
+<body>
+  <header class="container pt-3">
+    <a class="h5 text-decoration-none" href="{% url 'blastkit:search' %}">{{ blastkit_serve.title }}</a>
+  </header>
+  <main class="container py-3">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="container pb-4 small text-body-secondary">
+    django-blastkit {{ blastkit_serve.version }}{% if blastkit_serve.blast_version %} · BLAST+ {{ blastkit_serve.blast_version }}{% endif %}
+  </footer>
+</body>
+</html>

@@ -1,5 +1,6 @@
 """The ``django-blastkit`` command: BLAST tools without a Django project (spec v0.3).
 
+    django-blastkit serve ./dbs/                run a BLAST server for a folder of databases
     django-blastkit makedb transcripts.fa       build a BLAST database
     django-blastkit version                     show the versions
 
@@ -21,11 +22,11 @@ def configure(blast_bin: str | None = None, **extra) -> None:
     """Configure Django for a command-line run (only once per process)."""
     from django.conf import settings
 
-    if not settings.configured:  # pragma: no cover (a fresh process, see below)
+    if not settings.configured:
         _configure_fresh(blast_bin, **extra)
 
 
-def _configure_fresh(blast_bin: str | None, **extra) -> None:  # pragma: no cover
+def _configure_fresh(blast_bin: str | None, **extra) -> None:
     # Runs only in a fresh process; tested with subprocess (tests/test_makedb.py).
     import django
     from django.conf import settings
@@ -66,7 +67,19 @@ def _version(args: argparse.Namespace, rest: list[str]) -> int:
     return 0
 
 
+def _serve(args: argparse.Namespace, rest: list[str]) -> int:
+    from . import serve
+
+    sub = argparse.ArgumentParser(
+        prog="django-blastkit serve",
+        description="Run a BLAST server for the databases in a folder.",
+    )
+    serve.add_arguments(sub)
+    return serve.run(sub.parse_args(rest), args.blast_bin)
+
+
 COMMANDS = {
+    "serve": (_serve, "Run a BLAST server for the databases in a folder."),
     "makedb": (_makedb, "Build a BLAST database from a FASTA file."),
     "version": (_version, "Show the versions of django-blastkit, Django, Python and BLAST+."),
 }

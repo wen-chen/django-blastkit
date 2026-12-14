@@ -7,6 +7,12 @@ will not write any Python code; you will copy a few commands and edit two files.
 You need a Linux or macOS computer (a lab server or your own machine) and a terminal.
 Allow about 30 minutes.
 
+Only want to search your databases on your own computer, or share them in your lab for a
+while? After steps 1 and 2, one command is enough:
+`uvx django-blastkit serve FOLDER --build` (see
+[A BLAST server with one command](serve.md)). This tutorial builds a site that you can
+customize, link to your own pages and keep running as a service.
+
 ## 1. Install NCBI BLAST+
 
 If `blastn -version` already works in your terminal, skip this step.
