@@ -40,7 +40,7 @@ can be found, that every database exists, and that the configuration is valid.
 | `RESULT_TABLE_ROWS` | `50` | Hit table rows rendered by the server for each query. Larger results show a note and a link to the full hit table. |
 | `RESULT_ALIGNMENTS` | `10` | Hits per query whose alignments are rendered by the server. |
 | `OVERVIEW_HITS` | `100` | Hits drawn in a graphic summary before "Show all". |
-| `CHORD_TOP_HITS` | `5` | Hits per query shown in the chord diagram (planned for a later 0.2.x release; checked but not used yet). |
+| `CHORD_TOP_HITS` | `5` | Hits per query shown in the chord diagram (the first ones in BLAST's order). The diagram is drawn for up to 10 queries with hits and 60 sequences in all. |
 | `MAX_RESULT_BYTES` | `100_000_000` | BLAST JSON results larger than this (in bytes) are not displayed; the page offers the downloads only. |
 | `SEQUENCE_SCAN_MAX_BASES` | `50_000_000` | Hit sequence downloads from databases without `-parse_seqids` read the whole database; they are only offered for databases up to this many letters. |
 | `MAX_DOWNLOAD_SEQUENCES` | `5000` | Most sequences in one download. |

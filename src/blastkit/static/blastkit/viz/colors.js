@@ -21,6 +21,13 @@ export const ALIGNMENT_COLORS = {
   dark: { identical: "#1f4561", similar: "#314832", mismatch: "#5f391d" },
 };
 
+/** Chord diagram colours, one per query (Okabe–Ito hues, adjusted to >= 3:1). */
+export const CHORD_COLORS = {
+  light: ["#0072b2", "#c25400", "#00876a", "#b4579a", "#8c6d00", "#5e6fd6", "#a33b3b", "#3d7d1e"],
+  dark: ["#56b4e9", "#e69f00", "#2ec4a0", "#e08ac6", "#d8c44a", "#9aa8ff", "#ff8a80", "#8fd16a"],
+  query: { light: "#6c757d", dark: "#adb5bd" },
+};
+
 /** Bootstrap 5.3 body background and text colours. */
 export const THEME = {
   light: { background: "#ffffff", text: "#212529" },

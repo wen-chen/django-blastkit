@@ -7,6 +7,20 @@ release may contain incompatible changes; they are listed under "Upgrade notes".
 
 ## [Unreleased]
 
+### Added
+
+- A "Chord diagram" section on the result page (closed by default): the queries and the
+  first `CHORD_TOP_HITS` hits of each around a circle, with a band for every HSP,
+  coloured by query and shaded by e-value. Hovering over a sequence shows its bands; a
+  "Data" table lists the hits. Drawn for up to 10 queries with hits and 60 sequences.
+  Its colours are the new `--bk-chord-*` CSS variables.
+
+### Upgrade notes
+
+- Sites that override `blastkit/result.html` should add the new
+  `<details class="bk-part" data-bk-section="chord" hidden>` part (with a
+  `<div data-bk-chord>` inside) after the statistics part to show the chord diagram.
+
 ## [0.2.0] - 2026-12-14
 
 ### Added

@@ -1,6 +1,7 @@
 // Result page set-up: remembered sections, copy link, report data (spec v0.2 sections 2-5).
 
 import { QueryAlignments } from "./alignment.js";
+import { setupChord } from "./chord.js";
 import { loadReport } from "./data.js";
 import { Selection } from "./selection.js";
 import { setupDisplay, setupSelectionPanel, setupSidebar } from "./sidebar.js";
@@ -181,6 +182,7 @@ function setupHits(context) {
     context.alignments[qIndex] = new QueryAlignments(options);
   });
   setupStatistics(root, { data, report, tooltip });
+  setupChord(root, { data, report, tooltip });
   setupSelectionPanel(root, selection);
   setupDownloads(root, { data, report, selection, current: context.sidebar && context.sidebar.current() });
   setupDisplay(root, jsonStore("localStorage"));

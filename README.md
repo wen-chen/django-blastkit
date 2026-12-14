@@ -27,7 +27,7 @@ django-blastkit is for two kinds of users:
 
 - A graphic summary of each query's hits, coloured by e-value, and an HSP diagram for each hit
 - Hit tables that sort, filter and select; alignments wrapped to the window and coloured by residue
-- Length distributions and report statistics (e-value, identity, HSPs per hit, query coverage)
+- Length distributions, report statistics (e-value, identity, HSPs per hit, query coverage) and a chord diagram linking the queries to their top hits
 - Downloads of full hit sequences, aligned regions and alignments (FASTA) for one hit, the selected hits, a query or all queries; tables (TSV, including a 26-column full table), XML, pairwise text and JSON
 - Fast with large results (hundreds of hits per query); usable without JavaScript; keyboard and screen reader friendly; dark mode and print styles; graphics export as SVG or PNG
 

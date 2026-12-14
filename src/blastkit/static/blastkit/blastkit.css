@@ -83,6 +83,16 @@
   --bk-align-identical: #cee6f9;
   --bk-align-similar: #d6eed8;
   --bk-align-mismatch: #ffd5a8;
+  /* chord diagram: one colour per query; see viz/colors.js */
+  --bk-chord-1: #0072b2;
+  --bk-chord-2: #c25400;
+  --bk-chord-3: #00876a;
+  --bk-chord-4: #b4579a;
+  --bk-chord-5: #8c6d00;
+  --bk-chord-6: #5e6fd6;
+  --bk-chord-7: #a33b3b;
+  --bk-chord-8: #3d7d1e;
+  --bk-chord-query: #6c757d;
   --bk-accent: var(--bs-primary, #0d6efd);
   --bk-sidebar-width: 16rem;
 }
@@ -97,6 +107,15 @@
   --bk-align-identical: #1f4561;
   --bk-align-similar: #314832;
   --bk-align-mismatch: #5f391d;
+  --bk-chord-1: #56b4e9;
+  --bk-chord-2: #e69f00;
+  --bk-chord-3: #2ec4a0;
+  --bk-chord-4: #e08ac6;
+  --bk-chord-5: #d8c44a;
+  --bk-chord-6: #9aa8ff;
+  --bk-chord-7: #ff8a80;
+  --bk-chord-8: #8fd16a;
+  --bk-chord-query: #adb5bd;
 }
 
 /* Bootstrap's outline buttons are below 4.5:1 on the dark background (WCAG AA). */
@@ -331,6 +350,25 @@
 .bk .bk-ev-3 { fill: var(--bk-evalue-3); }
 .bk .bk-ev-4 { fill: var(--bk-evalue-4); }
 .bk .bk-ev-5 { fill: var(--bk-evalue-5); }
+
+/* Chord diagram (0.2.1) */
+.bk .bk-chord-c1 { fill: var(--bk-chord-1); }
+.bk .bk-chord-c2 { fill: var(--bk-chord-2); }
+.bk .bk-chord-c3 { fill: var(--bk-chord-3); }
+.bk .bk-chord-c4 { fill: var(--bk-chord-4); }
+.bk .bk-chord-c5 { fill: var(--bk-chord-5); }
+.bk .bk-chord-c6 { fill: var(--bk-chord-6); }
+.bk .bk-chord-c7 { fill: var(--bk-chord-7); }
+.bk .bk-chord-c8 { fill: var(--bk-chord-8); }
+.bk .bk-chord-query { fill: var(--bk-chord-query); }
+.bk .bk-ribbon { stroke: none; transition: fill-opacity 0.15s; }
+.bk .bk-chord-ev-1 { fill-opacity: 0.8; }
+.bk .bk-chord-ev-2 { fill-opacity: 0.65; }
+.bk .bk-chord-ev-3 { fill-opacity: 0.5; }
+.bk .bk-chord-ev-4 { fill-opacity: 0.38; }
+.bk .bk-chord-ev-5 { fill-opacity: 0.25; }
+.bk .bk-chord.bk-focus .bk-ribbon:not(.bk-on) { fill-opacity: 0.05; }
+.bk .bk-chord-arc { cursor: default; }
 
 .bk .bk-graphic-scroll {
   overflow-x: auto;

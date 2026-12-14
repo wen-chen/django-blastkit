@@ -408,6 +408,9 @@ class TestLayout:
         # Length distributions (closed by default) and the report statistics.
         assert html.count('<details class="bk-part" data-bk-section="lengths" hidden>') == 3
         assert html.count('data-bk-section="statistics" hidden') == 1
+        # The chord diagram (closed by default, 0.2.1).
+        assert html.count('<details class="bk-part" data-bk-section="chord" hidden>') == 1
+        assert "data-bk-chord" in html
         assert "data-bk-selection " in html and "data-bk-display " in html
         assert "Select hits in the table or the alignments to download them." in html
         assert "data-bk-color-toggle checked" in html

@@ -50,6 +50,10 @@
         <summary><h2 class="h6 d-inline">{% translate "Statistics" %}</h2></summary>
         <div data-bk-statistics></div>
       </details>
+      <details class="bk-part" data-bk-section="chord" hidden>
+        <summary><h2 class="h6 d-inline">{% translate "Chord diagram" %}</h2></summary>
+        <div data-bk-chord></div>
+      </details>
       {% for query in report.queries %}
       {% include "blastkit/includes/query_section.html" with query_index=forloop.counter0 %}
       {% endfor %}
