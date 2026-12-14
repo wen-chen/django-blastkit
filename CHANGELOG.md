@@ -63,6 +63,9 @@ release may contain incompatible changes; they are listed under "Upgrade notes".
   job's sequences, database, program and options (`?job=<id>`).
 - The search button stays at the bottom of the window while the form is longer than the
   window.
+- A new guide, "Reading the results page" (`docs/results.md`), explains the graphics,
+  hit selection and downloads with screenshots; the README and the tutorial show the
+  results page.
 
 ### Changed
 
