@@ -139,6 +139,15 @@ stylesheet (for the dark mode, under `[data-bs-theme="dark"] .bk`):
 | `--bk-align-identical` | `#cee6f9` | `#1f4561` | Background of identical residues in alignments |
 | `--bk-align-similar` | `#d6eed8` | `#314832` | Background of similar residues (positive scores, proteins) |
 | `--bk-align-mismatch` | `#ffd5a8` | `#5f391d` | Background of different residues |
+| `--bk-chord-1` | `#0072b2` | `#56b4e9` | Chord diagram: hits and bands of the first query |
+| `--bk-chord-2` | `#c25400` | `#e69f00` | Chord diagram: query 2 |
+| `--bk-chord-3` | `#00876a` | `#2ec4a0` | Chord diagram: query 3 |
+| `--bk-chord-4` | `#b4579a` | `#e08ac6` | Chord diagram: query 4 |
+| `--bk-chord-5` | `#8c6d00` | `#d8c44a` | Chord diagram: query 5 |
+| `--bk-chord-6` | `#5e6fd6` | `#9aa8ff` | Chord diagram: query 6 |
+| `--bk-chord-7` | `#a33b3b` | `#ff8a80` | Chord diagram: query 7 |
+| `--bk-chord-8` | `#3d7d1e` | `#8fd16a` | Chord diagram: query 8 (and 9, 10, ... in turn) |
+| `--bk-chord-query` | `#6c757d` | `#adb5bd` | Chord diagram: the queries |
 | `--bk-accent` | `var(--bs-primary, #0d6efd)` | (same) | Highlights (the active HSP or hit) |
 | `--bk-sidebar-width` | `16rem` | (same) | Width of the result page sidebar |
 | `--bk-sticky-top` | `1rem` | (same) | Distance of the sticky sidebar from the top (see above) |

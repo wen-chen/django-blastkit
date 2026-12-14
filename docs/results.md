@@ -149,6 +149,25 @@ one of them: the best e-value of each hit, the identity of each HSP, the number 
 per hit, and query coverage per HSP and per hit. Open "Data" under a histogram to see its
 numbers as a table.
 
+## Chord diagram
+
+![Chord diagram: two genomic regions (grey) and their top hits, joined by one band per HSP](images/chord.png)
+
+**Chord diagram** (top of the page, closed at first) shows the whole search at once: the
+queries in grey, then the first five hits of each query, coloured by query. Each band is
+one HSP and joins the matching regions of the query and the hit; the more opaque the
+band, the lower its e-value. A band twisted at the hit end is on the minus strand (or a
+negative reading frame). A sequence found by several queries appears once and is joined
+to each of them.
+
+The length of each arc follows the length of the sequence; very short sequences get a
+minimum size so they stay visible. In translated searches, protein lengths are counted
+in nucleotides (three per amino acid) so queries and hits are on the same scale.
+
+Hover over a sequence to show only its bands, or over a band for the HSP's numbers.
+"Data" lists the same hits as a table. The diagram is drawn for up to 10 queries with
+hits and 60 sequences in all; for larger searches it says so.
+
 ## Dark mode, keyboard and printing
 
 ![A results page in dark mode](images/dark.png)

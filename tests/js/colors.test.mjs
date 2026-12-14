@@ -6,6 +6,7 @@ import { test } from "node:test";
 import {
   ALIGNMENT_COLORS,
   CATEGORICAL,
+  CHORD_COLORS,
   EVALUE_COLORS,
   THEME,
   contrast,
@@ -46,6 +47,15 @@ for (const theme of ["light", "dark"]) {
     }
   });
 
+  test(`chord colours (${theme}): >= 3:1 on the background, all different`, () => {
+    const colors = [...CHORD_COLORS[theme], CHORD_COLORS.query[theme]];
+    assert.equal(CHORD_COLORS[theme].length, 8);
+    for (const color of colors) {
+      assert.ok(contrast(color, THEME[theme].background) >= 3, `${color} on ${theme}`);
+    }
+    assert.equal(new Set(colors).size, 9);
+  });
+
   test(`alignment colours (${theme}): text >= 4.5:1, categories distinguishable`, () => {
     const colors = Object.values(ALIGNMENT_COLORS[theme]);
     for (const color of colors) {
@@ -83,5 +93,7 @@ test("blastkit.css defines the same default colours", () => {
     for (const [name, color] of Object.entries(ALIGNMENT_COLORS[theme])) {
       assert.equal(css[`--bk-align-${name}`], color);
     }
+    CHORD_COLORS[theme].forEach((color, i) => assert.equal(css[`--bk-chord-${i + 1}`], color));
+    assert.equal(css["--bk-chord-query"], CHORD_COLORS.query[theme]);
   }
 });
