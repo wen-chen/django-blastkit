@@ -32,6 +32,7 @@ can be found, that every database exists, and that the configuration is valid.
 | `THREADS` | `1` | `-num_threads` passed to BLAST+. |
 | `RESULT_RETENTION_DAYS` | `30` | Results older than this are no longer shown, and are deleted by `blastkit_cleanup`. |
 | `WORKER_POLL_INTERVAL` | `2` | Seconds the worker waits between queue checks when idle. |
+| `API_ENABLED` | `True` | Offer the [JSON API](api.md) under `api/`. `False`: its URLs return 404. |
 
 ## Result page
 
@@ -61,7 +62,7 @@ All of these must be positive whole numbers (`blastkit.E008`).
 ## Rate limits
 
 Limits on how many searches one client (IP address) may submit. They apply to the search
-page and protect a public server from being flooded; a refused search shows a message
+page and the [JSON API](api.md), and protect a public server from being flooded; a refused search shows a message
 and keeps the form filled in (HTTP status 429).
 
 ```python

@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import api, views
 
 app_name = "blastkit"
 
@@ -26,4 +26,9 @@ urlpatterns = [
         name="sequence",
     ),
     path("job/<uuid:job_id>/alignment-fasta/", views.alignment_fasta, name="alignment_fasta"),
+    # JSON API (spec v0.3 section 5)
+    path("api/", api.index, name="api"),
+    path("api/databases/", api.databases, name="api_databases"),
+    path("api/jobs/", api.submit, name="api_jobs"),
+    path("api/jobs/<uuid:job_id>/", api.job, name="api_job"),
 ]
