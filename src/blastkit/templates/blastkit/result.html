@@ -4,6 +4,7 @@
     <h1 class="h3 mb-0">{% translate "BLAST results" %}</h1>
     <div class="d-flex gap-2 flex-wrap align-items-center">
       <button type="button" class="btn btn-sm btn-outline-secondary" data-bk-copy-link data-bk-url="{{ share_url }}" hidden>{% translate "Copy link" %}</button>
+      {% if show_history %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'blastkit:history' %}" data-bk-history-link>{% translate "History" %}</a>{% endif %}
       <a class="btn btn-sm btn-outline-secondary" href="{% url 'blastkit:search' %}?job={{ job.pk }}">{% translate "Edit search" %}</a>
       <a class="btn btn-sm btn-outline-primary" href="{% url 'blastkit:search' %}">{% translate "New search" %}</a>
     </div>

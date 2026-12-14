@@ -9,6 +9,10 @@ release may contain incompatible changes; they are listed under "Upgrade notes".
 
 ### Added
 
+- Search history: a "History" page lists the last `HISTORY_SIZE` (20) searches made in
+  the browser, with links to open or edit them, "Remove" and "Clear history". The job
+  IDs are kept in a signed cookie (`blastkit_history`, only sent to blastkit's URLs); no
+  login or sessions app is needed. `"HISTORY_SIZE": 0` turns it off.
 - HSPs as GFF3 and BED, for genome browsers: "HSPs (GFF3)" and "HSPs (BED)" in the
   sidebar (selected hits, this query, all queries) and `hsps` in the API job status.
   Coordinates are on the hit sequences; offered for blastn, tblastn and tblastx.
@@ -60,6 +64,8 @@ release may contain incompatible changes; they are listed under "Upgrade notes".
   `Job.subject_length`, `Job.database_keys`, `Job.database_fingerprints`).
 - `report.json` is now format 4 (`databases` and `columns`, and `db`, `extra` and `links`
   on hits); the files of existing results are rebuilt when they are next viewed.
+- Sites that override `blastkit/search.html` or `blastkit/result.html` can add the
+  "History" link (`{% if show_history %}`, see the default templates).
 - Sites that override `blastkit/includes/hit_table.html` or
   `blastkit/includes/alignment.html` show the `hit_annotator` columns only once the page
   script has loaded; see the default templates (`report_columns`, `hit.extra_cells`,

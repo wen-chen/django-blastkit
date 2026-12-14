@@ -39,7 +39,8 @@ itself; you can bookmark it and come back later.
 - **At the top**: the database, program and options used, and how long the result is
   kept. **Copy link** copies the page's address: anyone with the link can open the
   result until it expires. **Edit search** opens the form again with the same sequences
-  and options, so you can change one setting and search again.
+  and options, so you can change one setting and search again. **History** lists your
+  recent searches (see below).
 - **The sidebar** (left) lists the queries with their number of hits; the query in view
   is highlighted, and clicking one jumps to it. Below are the selected hits and all
   downloads. On a narrow screen the sidebar folds into a "Queries and downloads" button.
@@ -202,6 +203,16 @@ in nucleotides (three per amino acid) so queries and hits are on the same scale.
 Hover over a sequence to show only its bands, or over a band for the HSP's numbers.
 "Data" lists the same hits as a table. The diagram is drawn for up to 10 queries with
 hits and 60 sequences in all; for larger searches it says so.
+
+## Search history
+
+The **History** page (linked next to the search form's title and at the top of the
+results) lists the last 20 searches made in your browser: when, with which database and
+program, their status and first query, with links to open the results or edit the
+search. **Remove** takes a search off the list and **Clear history** empties it; the
+results themselves stay available to anyone with their link until they expire. The list
+is kept in a cookie of your browser, so another browser or computer has its own; no
+login is needed. Searches that have expired drop off the list.
 
 ## Dark mode, keyboard and printing
 

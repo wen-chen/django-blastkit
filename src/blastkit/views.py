@@ -17,7 +17,7 @@ from django.utils.translation import ngettext
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
 
-from . import annotate, downloads, export, jobs, ratelimit, runner, viewdata
+from . import annotate, downloads, export, history, jobs, ratelimit, runner, viewdata
 from .conf import settings
 from .databases import get_database, load_databases
 from .forms import SUBJECT_CHOICE, SearchForm, evalue_label
@@ -133,7 +133,9 @@ def search(request):
                     client=client,
                     subjects=form.subjects if form.is_subject_search else None,
                 )
-                return redirect("blastkit:job", job_id=job.pk)
+                response = redirect("blastkit:job", job_id=job.pk)
+                history.add(request, response, job)
+                return response
     else:
         edit_job, edit_asked = _edited_job(request)
         form = SearchForm(initial=_edit_initial(edit_job) if edit_job else None)
@@ -155,6 +157,7 @@ def search(request):
             "form": form,
             "databases": databases,
             "page_data": page_data,
+            "show_history": history.has_history(request),
             "edit_job": edit_job,
             "edit_missing": edit_asked and edit_job is None,
             "edit_database_missing": bool(
@@ -178,6 +181,7 @@ def job(request, job_id):
     if job.status == Job.Status.DONE:
         context["download_formats"] = list(runner.DOWNLOAD_FORMATS)
         context["hsp_export"] = export.available(job)
+        context["show_history"] = history.has_history(request)
         if job.is_multi_database:
             context["report_databases"] = _database_titles(job)
         context["share_url"] = request.build_absolute_uri(reverse("blastkit:job", args=[job.pk]))
@@ -206,6 +210,34 @@ def job(request, job_id):
             context["result_data"] = _result_page_data(job, mode, reason)
         return render_page(request, "blastkit/result.html", context)
     return render_page(request, "blastkit/job.html", context)
+
+
+@never_cache
+@require_http_methods(["GET", "POST"])
+def history_page(request):
+    """The browser's recent searches (spec v0.3 section 10)."""
+    if not history.enabled():
+        raise Http404
+    if request.method == "POST":
+        response = redirect("blastkit:history")
+        if request.POST.get("clear"):
+            history.write(request, response, [])
+        else:
+            history.remove(request, response, request.POST.get("remove", ""))
+        return response
+    found, ids = history.jobs(request)
+    rows = [
+        {
+            "job": job,
+            "database": _database_title(job),
+            "first_query": job.query_ids[0][0] if job.queries else "",
+        }
+        for job in found
+    ]
+    response = render_page(request, "blastkit/history.html", {"rows": rows})
+    if ids != history.read(request):  # expired or deleted searches leave the history
+        history.write(request, response, ids)
+    return response
 
 
 def _sequence_mode(job: Job) -> tuple[str, str]:

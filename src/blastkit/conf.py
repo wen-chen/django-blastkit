@@ -59,6 +59,7 @@ DEFAULTS: dict[str, Any] = {
     # hit_annotator (spec v0.3 section 8)
     "MAX_EXTRA_COLUMNS": 5,
     "ANNOTATOR_TIMEOUT": 10,
+    "HISTORY_SIZE": 20,  # searches kept in the browser's history (spec v0.3 10); 0: off
 }
 
 # Settings that must be positive whole numbers (check blastkit.E008).
