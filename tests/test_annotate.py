@@ -124,6 +124,14 @@ def test_dict_result_is_checked(done_job, use_annotator):
     assert hit["links"] == [[{"text": "/local/", "url": "/local/"}]]
 
 
+def test_values_by_ref(done_job, use_annotator):
+    use_annotator(nucl="tests.annotators.by_ref")
+    viewdata.prepare(done_job)
+    hits = hits_by_id(report_data(done_job))
+    assert hits["seq03"]["extra"] == {"where": "by ref"}  # query 0
+    assert hits["seq07"]["extra"] == {"where": "by id"}
+
+
 def test_links_only(done_job, use_annotator):
     use_annotator(nucl="tests.annotators.links_only")
     viewdata.prepare(done_job)

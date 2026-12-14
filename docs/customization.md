@@ -136,7 +136,9 @@ each query (the same sequence can be a hit of several queries), and the
 - `columns`: the extra columns, at most `MAX_EXTRA_COLUMNS` (5). `key` may contain letters,
   digits, `_` and `-`; `type` is `"text"` (the default), `"number"` (sortable, shown
   with up to six significant digits) or `"link"` (a value `{"text": ..., "url": ...}`).
-- `hits`: the values of each hit, by hit `id`. Hits without values get empty cells.
+- `hits`: the values of each hit, by hit `id`, or by `ref` for values that depend on the
+  query (such as how much of the hit sequence is aligned); `ref` comes first. Hits
+  without values get empty cells.
 - `hsp_links`: links shown next to each HSP's score, by hit `ref` (or `id`): one list
   per HSP, in the order of `hsps`, of at most 5 `{"text": ..., "url": ...}`.
 
