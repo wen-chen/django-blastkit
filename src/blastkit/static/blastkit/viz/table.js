@@ -342,9 +342,19 @@ export class HitTable {
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule, { passive: true });
     this.section.querySelector('details[data-bk-section="hits"]')?.addEventListener("toggle", schedule);
+    // Print every shown row, not only those near the viewport.
+    window.addEventListener("beforeprint", () => {
+      this.printing = true;
+      this.body.replaceChildren(...this.shown.map((hit) => this.row(hit)));
+    });
+    window.addEventListener("afterprint", () => {
+      this.printing = false;
+      this.renderWindow(true);
+    });
   }
 
   renderWindow(force) {
+    if (this.printing) return;
     if (!this.rowHeight) {
       const probe = this.row(this.query.hits[0]);
       this.body.replaceChildren(probe);

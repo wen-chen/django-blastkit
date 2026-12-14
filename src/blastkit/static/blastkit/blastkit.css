@@ -99,6 +99,17 @@
   --bk-align-mismatch: #5f391d;
 }
 
+/* Bootstrap's outline buttons are below 4.5:1 on the dark background (WCAG AA). */
+[data-bs-theme="dark"] .bk .btn-outline-secondary,
+.bk[data-bs-theme="dark"] .btn-outline-secondary {
+  --bs-btn-color: var(--bs-secondary-color);
+}
+
+[data-bs-theme="dark"] .bk .btn-outline-primary,
+.bk[data-bs-theme="dark"] .btn-outline-primary {
+  --bs-btn-color: var(--bs-primary-text-emphasis);
+}
+
 .bk .bk-sidebar-box {
   margin-bottom: 1rem;
 }
@@ -124,6 +135,7 @@
 
 .bk .bk-query-list a[aria-current="true"] {
   background: var(--bs-primary-bg-subtle, #cfe2ff);
+  color: var(--bs-primary-text-emphasis, #052c65);
   font-weight: 600;
 }
 
@@ -429,8 +441,50 @@
 @media print {
   .bk .bk-sidebar,
   .bk button,
-  .bk .bk-share-note {
+  .bk .btn,
+  .bk .bk-share-note,
+  .bk .bk-back,
+  .bk .bk-hit-filter,
+  .bk .bk-aln-more,
+  .bk .bk-histogram-data,
+  .bk .bk-submit-bar,
+  .bk input[type="checkbox"],
+  .bk-tooltip {
     display: none !important;
+  }
+
+  /* keep the e-value and alignment colours, which carry information */
+  .bk svg,
+  .bk .bk-alignment {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .bk .bk-graphic-scroll {
+    overflow: visible;
+  }
+
+  /* graphics are drawn for the screen width: scale them to the paper */
+  .bk svg {
+    max-width: 100%;
+    height: auto;
+  }
+
+  .bk .bk-sidebar-toggle {
+    display: none !important;
+  }
+
+  .bk .bk-part > summary {
+    list-style: none;
+  }
+
+  .bk .bk-hits .bk-description {
+    max-width: none;
+    white-space: normal;
+  }
+
+  .bk .bk-hits {
+    font-size: 0.75rem;
   }
 
   .bk .bk-layout {

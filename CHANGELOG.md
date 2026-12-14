@@ -73,6 +73,13 @@ release may contain incompatible changes; they are listed under "Upgrade notes".
 - Results larger than `MAX_RESULT_BYTES` are offered as downloads only.
 - A search is marked as done only after its result page data is prepared; if that fails
   the search fails with "The results could not be processed."
+- Dark mode: all pages, graphics and alignments follow Bootstrap's
+  `data-bs-theme="dark"`, and the default page shell (`blastkit/base.html`) follows the
+  system's light or dark setting. The colours are CSS variables, listed in the
+  customization guide.
+- Printing a result page leaves out the sidebar, buttons and filters, opens the
+  collapsed parts that have content, prints every row of long hit tables and keeps the
+  e-value and alignment colours.
 
 ### Upgrade notes
 
@@ -86,7 +93,8 @@ release may contain incompatible changes; they are listed under "Upgrade notes".
   "Browser caching" in the deployment guide.
 
 - Sites that override `blastkit/result.html`, `includes/query_nav.html`,
-  `includes/hit_table.html` or `includes/alignment.html` should compare them with the new
+  `includes/hit_table.html`, `includes/alignment.html`, `blastkit/search.html`,
+  `blastkit/job.html` or `blastkit/base.html` should compare them with the new
   templates. The result page now uses `includes/sidebar.html` and
   `includes/query_section.html`; the download menu moved into the sidebar. Keep the
   `data-bk-*` attributes in overridden templates: the scripts rely on them.

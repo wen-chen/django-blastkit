@@ -40,7 +40,7 @@ can be found, that every database exists, and that the configuration is valid.
 | `RESULT_TABLE_ROWS` | `50` | Hit table rows rendered by the server for each query. Larger results show a note and a link to the full hit table. |
 | `RESULT_ALIGNMENTS` | `10` | Hits per query whose alignments are rendered by the server. |
 | `OVERVIEW_HITS` | `100` | Hits drawn in a graphic summary before "Show all". |
-| `CHORD_TOP_HITS` | `5` | Hits per query shown in the chord diagram. |
+| `CHORD_TOP_HITS` | `5` | Hits per query shown in the chord diagram (planned for a later 0.2.x release; checked but not used yet). |
 | `MAX_RESULT_BYTES` | `100_000_000` | BLAST JSON results larger than this (in bytes) are not displayed; the page offers the downloads only. |
 | `SEQUENCE_SCAN_MAX_BASES` | `50_000_000` | Hit sequence downloads from databases without `-parse_seqids` read the whole database; they are only offered for databases up to this many letters. |
 | `MAX_DOWNLOAD_SEQUENCES` | `5000` | Most sequences in one download. |
@@ -56,7 +56,7 @@ All of these must be positive whole numbers (`blastkit.E008`).
 | `MAX_QUERIES` | `10` | Maximum number of sequences per search. |
 | `MIN_QUERY_LENGTH` | `10` | Minimum length of each sequence. |
 | `MAX_QUERY_LENGTH` | `100_000` | Maximum length of each sequence. |
-| `MAX_TOTAL_LENGTH` | `1_000_000` | Maximum total length of all sequences. |
+| `MAX_TOTAL_LENGTH` | `1_000_000` | Maximum total length of all sequences. The search page also refuses to load files larger than twice this many bytes plus 100 kB. |
 
 ## Search options offered to users
 
