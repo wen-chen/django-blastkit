@@ -16,7 +16,7 @@
     <div class="alert alert-danger" role="alert">{{ error }}</div>
     {% endfor %}
 
-    <div class="mb-3">
+    <div class="mb-3" data-bk-sequence-box>
       <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-1">
         <label class="form-label mb-0" for="{{ form.sequence.id_for_label }}">{{ form.sequence.label }}</label>
         <div class="d-flex gap-2">
@@ -40,6 +40,22 @@
       <div class="col-md-6">
         {% include "blastkit/includes/field.html" with field=form.program wrapper_class="mb-0" %}
       </div>
+    </div>
+
+    <div class="mt-3" data-bk-sequence-box data-bk-subject-box>
+      <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-1">
+        <label class="form-label mb-0" for="{{ form.subject.id_for_label }}">{{ form.subject.label }}</label>
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-bk-load-file hidden>{% translate "Load from file" %}</button>
+          <input type="file" class="d-none" data-bk-file-input accept=".fa,.fasta,.fna,.faa,.fas,.ffn,.frn,.txt,.fq,.fastq,text/plain" tabindex="-1" aria-hidden="true">
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-bk-clear>{% translate "Clear" %}</button>
+        </div>
+      </div>
+      {{ form.subject }}
+      <div class="form-text bk-detected" data-bk-detected aria-live="polite"></div>
+      <div class="form-text" data-bk-file-status role="status"></div>
+      <div class="form-text" data-bk-subject-help>{{ form.subject.help_text }}</div>
+      {% for error in form.subject.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
     </div>
 
     <details class="bk-advanced mt-3 mb-3"{% if form.errors or edit_job %} open{% endif %}>

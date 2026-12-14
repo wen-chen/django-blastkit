@@ -47,17 +47,28 @@ def worker_name(prefix: str = "") -> str:
 
 
 def submit(
-    parsed: ParsedQueries, parameters: SearchParameters, database: Database, *, client: str = ""
+    parsed: ParsedQueries,
+    parameters: SearchParameters,
+    database: Database | None,
+    *,
+    client: str = "",
+    subjects: ParsedQueries | None = None,
 ) -> Job:
     """Create a queued job and write its query file. Runs it now with the inline backend.
 
-    *client* identifies the submitter for the rate limits (``ratelimit.client_id``).
+    Searches *database*, or aligns the queries with *subjects* (target sequences entered
+    by the user; *database* is then None). *client* identifies the submitter for the rate
+    limits (``ratelimit.client_id``).
     """
+    if (database is None) == (subjects is None):
+        raise ValueError("Give either a database or target sequences.")
     parameters = parameters.validate()
     job = Job(
         program=parameters.program,
         task=parameters.task or "",
-        database_key=database.key,
+        database_key=database.key if database is not None else "",
+        subject_count=len(subjects.queries) if subjects is not None else 0,
+        subject_length=subjects.total_length if subjects is not None else 0,
         parameters=parameters.to_dict(),
         query_type=parsed.type,
         queries=[[q.id, q.description, q.length] for q in parsed.queries],
@@ -68,6 +79,8 @@ def submit(
     )
     job.directory.mkdir(parents=True, exist_ok=False)
     job.query_path.write_text(parsed.to_fasta(), encoding="utf-8")
+    if subjects is not None:
+        job.subject_path.write_text(subjects.to_fasta(), encoding="utf-8")
     job.save()
     if settings.JOB_BACKEND == "inline":
         if claim(job.pk, worker_name("inline:")):
@@ -139,12 +152,16 @@ def execute(job_id) -> Job:
     if job.status != Job.Status.RUNNING:
         raise ValueError(f"Job {job_id} is {job.status}, not running.")
 
-    database = get_database(job.database_key)
-    if database is None or not database.exists():
-        error = runner.BlastDatabaseError(f"Database {job.database_key!r} is not available")
-        _fail(job, error, error.detail)
-        return job
-    job.database_fingerprint = database.fingerprint()
+    if job.is_subject_search:
+        target = {"subject": job.subject_path}
+    else:
+        database = get_database(job.database_key)
+        if database is None or not database.exists():
+            error = runner.BlastDatabaseError(f"Database {job.database_key!r} is not available")
+            _fail(job, error, error.detail)
+            return job
+        job.database_fingerprint = database.fingerprint()
+        target = {"database": database.path.resolve()}
 
     try:
         parameters = SearchParameters.from_dict(job.parameters).validate()
@@ -152,8 +169,8 @@ def execute(job_id) -> Job:
             job.program,
             parameters.build_arguments(),
             query=job.query_path,
-            database=database.path.resolve(),
             archive=job.archive_path,
+            **target,
         )
         warnings = result.stderr
         formatted = runner.format_archive(job.archive_path, "json", job.json_path)
@@ -314,7 +331,8 @@ def output_file(job: Job, fmt: str) -> Path:
 
     database = get_database(job.database_key)
     # Check before calling blast_formatter: with the files gone it would query NCBI.
-    if (
+    # The archive of a search with target sequences holds the sequences itself.
+    if not job.is_subject_search and (
         database is None
         or not database.exists()
         or database.fingerprint() != job.database_fingerprint

@@ -219,17 +219,17 @@ def test_json_with_charset(client, worker_backend):
 
 
 def test_too_large(client, worker_backend, blastkit_settings):
-    blastkit_settings(MAX_TOTAL_LENGTH=1000)
-    assert api.max_body_bytes() == 102_000
-    big = {"sequence": "A" * 102_000, "database": "nucl"}
+    blastkit_settings(MAX_TOTAL_LENGTH=1000, MAX_SUBJECT_LENGTH=500)
+    assert api.max_body_bytes() == 103_000
+    big = {"sequence": "A" * 103_000, "database": "nucl"}
     response = submit(client, big)
     assert response.status_code == 413
     assert response.json()["code"] == "too_large"
 
 
 def test_too_large_without_length(worker_backend, blastkit_settings, rf):
-    blastkit_settings(MAX_TOTAL_LENGTH=1000)
-    body = json.dumps({"sequence": "A" * 102_000})
+    blastkit_settings(MAX_TOTAL_LENGTH=1000, MAX_SUBJECT_LENGTH=500)
+    body = json.dumps({"sequence": "A" * 103_000})
     request = rf.post(API + "jobs/", body, content_type="application/json")
     request.META["CONTENT_LENGTH"] = "x"  # unknown length: the body is still capped
     assert api.submit(request).status_code == 413
@@ -247,3 +247,25 @@ def test_rate_limited(client, worker_backend, blastkit_settings):
     assert "2 searches waiting" in response.json()["error"]
     # Invalid requests are rejected before they are counted.
     assert submit(client, {"sequence": ""}).status_code == 400
+
+
+def test_subject_conflicts(client, worker_backend):
+    both = {"sequence": QUERY, "database": "nucl", "subject": ">t\nACGT"}
+    assert "not both" in submit(client, both).json()["error"]
+    special = {"sequence": QUERY, "database": "@subject"}
+    assert 'as "subject"' in submit(client, special).json()["error"]
+    body = submit(client, {"sequence": QUERY, "subject": ""}).json()
+    assert body["fields"]["subject"] == ["Please enter the target sequences."]
+
+
+@pytest.mark.blast
+def test_subject(client):
+    targets = (DATA / "nucl.fa").read_text()
+    response = submit(client, {"sequence": QUERY, "subject": targets})
+    assert response.status_code == 200, response.json()
+    data = response.json()
+    assert data["status"] == "done"
+    assert data["database"] is None
+    assert data["subject_count"] == 30
+    tsv = client.get(data["urls"]["downloads"]["tsv"])
+    assert b"seq07" in b"".join(tsv.streaming_content)

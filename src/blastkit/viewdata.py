@@ -25,6 +25,7 @@ from typing import Any
 from .conf import settings
 from .databases import get_database
 from .models import Job
+from .programs import PROGRAMS
 from .results import Hsp, Report
 
 logger = logging.getLogger("blastkit")
@@ -105,6 +106,13 @@ def _hsp_numbers(hsp: Hsp) -> list[Any]:
     ]
 
 
+def _target_type(job: Job, database) -> str:
+    if database is not None:
+        return database.type
+    program = PROGRAMS.get(job.program)
+    return program.db_type if job.is_subject_search and program is not None else ""
+
+
 def build(job: Job, report: Report) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """The report data and the alignment data of each query (in query order)."""
     database = get_database(job.database_key)
@@ -149,7 +157,7 @@ def build(job: Job, report: Report) -> tuple[dict[str, Any], list[dict[str, Any]
         "query_type": job.query_type,
         "database": {
             "key": job.database_key,
-            "type": database.type if database is not None else "",
+            "type": _target_type(job, database),
         },
         "queries": queries,
     }

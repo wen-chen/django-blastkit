@@ -7,6 +7,7 @@ templates and ``hit_url`` callables see, so their attribute names are public API
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -210,8 +211,10 @@ class Hit:
     @property
     def description(self) -> str:
         """The title without the ID part."""
-        if self.is_local_id:
-            words = self.title.split(None, 1)
+        words = self.title.split(None, 1)
+        # Titles start with the ID when the database was built without -parse_seqids, and
+        # for target sequences entered by the user (-subject).
+        if self.is_local_id or (words and words[0] == self.raw_id):
             return words[1] if len(words) > 1 else ""
         return self.title
 
@@ -303,6 +306,32 @@ def resolve_hit_id(raw_id: str, title: str) -> str:
     return raw_id
 
 
+def _best_scores(hit: dict[str, Any]) -> tuple[float, float]:
+    hsps = hit.get("hsps") or [{}]
+    evalue = min(float(h.get("evalue", math.inf)) for h in hsps)
+    bit_score = max(float(h.get("bit_score", 0)) for h in hsps)
+    return evalue, -bit_score
+
+
+def _merge_bl2seq(results: dict[str, Any]) -> dict[str, Any]:
+    """One query's results with target sequences (``-subject``), shaped like ``search``.
+
+    BLAST+ reports them as ``bl2seq``: a list that may hold one entry per target. Their
+    hits are merged in order and numbered again.
+    """
+    entries = results.get("bl2seq") or [{}]
+    merged = {k: v for k, v in entries[0].items() if k not in ("hits", "message")}
+    hits = [dict(hit) for entry in entries for hit in entry.get("hits", [])]
+    if len(entries) > 1:
+        hits.sort(key=_best_scores)
+    for number, hit in enumerate(hits, start=1):
+        hit["num"] = number
+    merged["hits"] = hits
+    if not hits:
+        merged["message"] = next((e["message"] for e in entries if e.get("message")), "")
+    return merged
+
+
 def parse_report(
     data: dict[str, Any] | str | Path,
     query_ids: list[tuple[str, str]] | None = None,
@@ -333,7 +362,8 @@ def parse_report(
                 reference=raw.get("reference", ""),
                 params=params,
             )
-        search = raw.get("results", {}).get("search", {})
+        results = raw.get("results", {})
+        search = results["search"] if "search" in results else _merge_bl2seq(results)
         title = search.get("query_title", "")
         if query_ids and index <= len(query_ids):
             query_id, description = query_ids[index - 1]

@@ -16,6 +16,10 @@ from .programs import (
 )
 from .sequences import ParsedQueries, SequenceError, parse_sequences
 
+# The "database" choice for target sequences entered by the user (spec v0.3 section 6);
+# not a valid database key, so it cannot clash with one.
+SUBJECT_CHOICE = "@subject"
+
 
 def evalue_label(value: float) -> str:
     return f"{float(value):g}"
@@ -37,6 +41,21 @@ class SearchForm(forms.Form):
     )
     database = forms.ChoiceField(
         label=_("Database"), widget=forms.Select(attrs={"class": "form-select"})
+    )
+    subject = forms.CharField(
+        label=_("Target sequences"),
+        required=False,
+        widget=forms.Textarea(
+            attrs={
+                "rows": 6,
+                "spellcheck": "false",
+                "autocomplete": "off",
+                "class": "form-control font-monospace bk-sequence",
+                "placeholder": _("Paste the sequences to align the queries with, in FASTA format."),
+            }
+        ),
+        help_text=_('Used when the database is "Sequences I enter".'),
+        strip=False,
     )
     program = forms.ChoiceField(
         label=_("Program"),
@@ -80,7 +99,9 @@ class SearchForm(forms.Form):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.databases = load_databases()
-        self.fields["database"].choices = [(db.key, db.title) for db in self.databases]
+        self.fields["database"].choices = [(db.key, db.title) for db in self.databases] + [
+            (SUBJECT_CHOICE, _("Sequences I enter (no database)"))
+        ]
         default = next((db for db in self.databases if db.default), None)
         if default is None and self.databases:
             default = self.databases[0]
@@ -99,6 +120,7 @@ class SearchForm(forms.Form):
         self.fields["max_target_seqs"].initial = settings.DEFAULT_MAX_TARGET_SEQS
         self.fields["preset"].initial = settings.DEFAULT_PRESET
         self.parsed: ParsedQueries | None = None
+        self.subjects: ParsedQueries | None = None
         self.database: Database | None = None
         self.parameters: SearchParameters | None = None
 
@@ -110,28 +132,54 @@ class SearchForm(forms.Form):
             raise forms.ValidationError(str(exc)) from exc
         return text
 
+    @property
+    def is_subject_search(self) -> bool:
+        return self.cleaned_data.get("database") == SUBJECT_CHOICE
+
     def clean_database(self):
         key = self.cleaned_data["database"]
+        if key == SUBJECT_CHOICE:
+            return key
         self.database = get_database(key)
         if self.database is None:  # pragma: no cover - ChoiceField already rejects it
             raise forms.ValidationError(gettext("Unknown database."))
         return key
 
+    def _clean_subject(self) -> None:
+        try:
+            self.subjects = parse_sequences(self.cleaned_data.get("subject", ""), subject=True)
+        except SequenceError as exc:
+            self.add_error("subject", str(exc))
+
     def clean(self):
         cleaned = super().clean()
-        if self.parsed is None or self.database is None:
+        if self.is_subject_search:
+            self._clean_subject()
+            if self.parsed is None or self.subjects is None:
+                return cleaned
+            db_type = self.subjects.type
+        elif self.parsed is None or self.database is None:
             return cleaned
-        query_type, db_type = self.parsed.type, self.database.type
+        else:
+            db_type = self.database.type
+        query_type = self.parsed.type
         suitable = compatible_programs(query_type, db_type)
         program_name = cleaned.get("program") or suitable[0].name
         program = PROGRAMS[program_name]
 
         if program.query_type != query_type or program.db_type != db_type:
             names = " or ".join(p.name for p in suitable)
-            message = gettext(
-                "%(program)s searches a %(qtype)s query against a %(dtype)s database, but your "
-                "query is %(query)s and the database is %(db)s. Use %(names)s instead."
-            ) % {
+            if self.is_subject_search:
+                text = gettext(
+                    "%(program)s aligns a %(qtype)s query with %(dtype)s targets, but your "
+                    "query is %(query)s and the targets are %(db)s. Use %(names)s instead."
+                )
+            else:
+                text = gettext(
+                    "%(program)s searches a %(qtype)s query against a %(dtype)s database, but "
+                    "your query is %(query)s and the database is %(db)s. Use %(names)s instead."
+                )
+            message = text % {
                 "program": program.name,
                 "qtype": gettext(program.query_type),
                 "dtype": gettext(program.db_type),

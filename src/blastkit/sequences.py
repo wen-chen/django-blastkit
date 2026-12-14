@@ -93,8 +93,8 @@ def _split_records(text: str) -> list[tuple[str | None, str]]:
     return records
 
 
-def _parse_header(header: str | None, index: int) -> tuple[str, str]:
-    default_id = f"Query_{index}"
+def _parse_header(header: str | None, index: int, prefix: str = "Query") -> tuple[str, str]:
+    default_id = f"{prefix}_{index}"
     if header is None:
         return default_id, ""
     header = _CONTROL_RE.sub("", header)[:MAX_HEADER_LENGTH]
@@ -104,7 +104,11 @@ def _parse_header(header: str | None, index: int) -> tuple[str, str]:
     return parts[0], parts[1] if len(parts) > 1 else ""
 
 
-def _describe(query_id: str, index: int, count: int) -> str:
+def _describe(query_id: str, index: int, count: int, subject: bool = False) -> str:
+    if subject:
+        if count == 1:
+            return _("The target sequence")
+        return _("Target sequence %(index)d (%(id)s)") % {"index": index, "id": query_id}
     if count == 1:
         return _("The sequence")
     return _("Sequence %(index)d (%(id)s)") % {"index": index, "id": query_id}
@@ -117,13 +121,20 @@ def parse_sequences(
     min_length: int | None = None,
     max_length: int | None = None,
     max_total: int | None = None,
+    subject: bool = False,
 ) -> ParsedQueries:
     """Parse and validate query text. Raises :class:`SequenceError` with a user-facing message.
 
-    Limits default to the ``BLASTKIT`` settings.
+    Limits default to the ``BLASTKIT`` settings. With *subject*, the text holds target
+    sequences (spec v0.3 section 6): other limits and messages, and IDs ``Subject_N``.
     """
     from .conf import settings
 
+    if subject:
+        max_queries = settings.MAX_SUBJECTS if max_queries is None else max_queries
+        min_length = 1 if min_length is None else min_length
+        max_total = settings.MAX_SUBJECT_LENGTH if max_total is None else max_total
+        max_length = max_total if max_length is None else max_length
     max_queries = settings.MAX_QUERIES if max_queries is None else max_queries
     min_length = settings.MIN_QUERY_LENGTH if min_length is None else min_length
     max_length = settings.MAX_QUERY_LENGTH if max_length is None else max_length
@@ -138,6 +149,8 @@ def parse_sequences(
 
     records = _split_records(text or "")
     if not records:
+        if subject:
+            raise SequenceError(_("Please enter the target sequences."))
         raise SequenceError(_("Please enter a query sequence."))
     if len(records) > max_queries:
         raise SequenceError(
@@ -149,8 +162,8 @@ def parse_sequences(
     types: list[str] = []
     count = len(records)
     for index, (header, raw) in enumerate(records, start=1):
-        query_id, description = _parse_header(header, index)
-        label = _describe(query_id, index, count)
+        query_id, description = _parse_header(header, index, "Subject" if subject else "Query")
+        label = _describe(query_id, index, count, subject)
         sequence = raw.replace("-", "").upper()
         if not sequence:
             raise SequenceError(_("%(label)s is empty.") % {"label": label})

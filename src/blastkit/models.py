@@ -34,6 +34,9 @@ class Job(models.Model):
     renamed_queries = models.JSONField(_("renamed queries"), default=list, blank=True)
     query_count = models.PositiveIntegerField(_("number of queries"), default=0)
     query_length = models.PositiveIntegerField(_("total query length"), default=0)
+    # Target sequences entered instead of a database (database_key is then empty)
+    subject_count = models.PositiveIntegerField(_("number of target sequences"), default=0)
+    subject_length = models.PositiveIntegerField(_("total target length"), default=0)
     blast_version = models.CharField(_("BLAST+ version"), max_length=32, blank=True)
     worker = models.CharField(_("worker"), max_length=255, blank=True)
     # A keyed hash of the submitter's address, for the rate limits; never the address itself.
@@ -62,6 +65,15 @@ class Job(models.Model):
     @property
     def query_path(self) -> Path:
         return self.directory / "query.fa"
+
+    @property
+    def subject_path(self) -> Path:
+        return self.directory / "subject.fa"
+
+    @property
+    def is_subject_search(self) -> bool:
+        """True when the targets were sequences entered by the user, not a database."""
+        return self.subject_count > 0
 
     @property
     def archive_path(self) -> Path:
