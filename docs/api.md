@@ -35,7 +35,9 @@ Send a JSON object with `Content-Type: application/json`:
 ```
 
 Only `sequence` (FASTA or a raw sequence, several queries allowed) and `database` (a
-`key` from `api/databases/`) are required. Leave out a value, or send `null`, for the
+`key` from `api/databases/`) are required. To align with sequences of your own instead
+of a database, send them as `"subject"` (FASTA text) in place of `database`; the status
+then has `"database": null` and their number in `subject_count`. Leave out a value, or send `null`, for the
 default: the program is chosen from the sequence and database types like on the search
 page, and `low_complexity: null` keeps the program's BLAST+ default. `evalue` and
 `max_target_seqs` must be one of the values in `api/` (`options`).
@@ -63,6 +65,7 @@ Errors are JSON objects with `error` (a message) and `code`:
   "program": "blastn",
   "task": "megablast",
   "database": "transcripts",
+  "subject_count": 0,
   "query_count": 1,
   "created": "2026-12-14T08:00:00.120000+00:00",
   "started": "2026-12-14T08:00:01.400000+00:00",

@@ -89,10 +89,10 @@ export function readSequenceFile(name, size, bytes, maxBytes) {
   return { text, message: `Loaded ${name}.` };
 }
 
-function setupFiles(root, sequence, maxBytes, refresh) {
-  const status = root.querySelector("[data-bk-file-status]");
-  const button = root.querySelector("[data-bk-load-file]");
-  const input = root.querySelector("[data-bk-file-input]");
+function setupFiles(box, sequence, maxBytes, refresh) {
+  const status = box.querySelector("[data-bk-file-status]");
+  const button = box.querySelector("[data-bk-load-file]");
+  const input = box.querySelector("[data-bk-file-input]");
   const load = async (file) => {
     if (!file) return;
     // Read at most one byte over the limit: enough to refuse a large file.
@@ -132,6 +132,18 @@ function setupFiles(root, sequence, maxBytes, refresh) {
   };
 }
 
+/** Pure. The type of the sequences in *text* and a line describing them. */
+export function summarizeSequences(text) {
+  const seqs = parseQueries(text);
+  const types = new Set(seqs.map(detectType).filter(Boolean));
+  const type = types.size === 1 ? [...types][0] : null;
+  if (!seqs.length) return { type, message: "" };
+  if (types.size > 1) return { type, message: "Mixed nucleotide and protein sequences." };
+  const total = seqs.reduce((n, s) => n + s.length, 0);
+  const plural = seqs.length > 1 ? "s" : "";
+  return { type, message: `${seqs.length} ${type} sequence${plural}, ${total} letters.` };
+}
+
 function setupSearch(root) {
   const dataNode = document.getElementById("bk-page-data");
   if (!dataNode) return;
@@ -139,6 +151,7 @@ function setupSearch(root) {
   const form = root.querySelector("form");
   const field = (name) => form.elements.namedItem(name);
   const sequence = field("sequence");
+  const subject = field("subject");
   const database = field("database");
   const program = field("program");
   const task = field("task");
@@ -146,30 +159,39 @@ function setupSearch(root) {
   const wordSize = field("word_size");
   const matrix = field("matrix");
   const lowComplexity = field("low_complexity");
-  const detected = root.querySelector("[data-bk-detected]");
+  // Templates from before 0.3 have no boxes: the whole form is the query box.
+  const queryBox = sequence.closest("[data-bk-sequence-box]") || root;
+  const subjectBox = (subject && subject.closest("[data-bk-subject-box]")) || null;
+  const detected = queryBox.querySelector("[data-bk-detected]");
   const dbDescription = root.querySelector("[data-bk-db-description]");
   const wrap = (name) => root.querySelector(`[data-bk-field="${name}"]`);
 
   let queryType = null;
+  let subjectType = null;
   let lastProgram = program.value;
+
+  const isSubject = () => Boolean(subjectBox) && database.value === data.subject_choice;
+  // The type of what the queries are searched against: a database, or the target sequences.
+  const targetType = () => {
+    if (isSubject()) return subjectType;
+    const db = data.databases[database.value];
+    return db ? db.type : null;
+  };
 
   const compatible = (name) => {
     const p = data.programs[name];
-    const db = data.databases[database.value];
-    return (!db || p.db_type === db.type) && (!queryType || p.query_type === queryType);
+    const target = targetType();
+    return (!target || p.db_type === target) && (!queryType || p.query_type === queryType);
   };
 
   function updateDetected() {
-    const seqs = parseQueries(sequence.value);
-    const types = new Set(seqs.map(detectType).filter(Boolean));
-    queryType = types.size === 1 ? [...types][0] : null;
-    if (!seqs.length) {
-      detected.textContent = "";
-    } else if (types.size > 1) {
-      detected.textContent = "Mixed nucleotide and protein sequences.";
-    } else {
-      const total = seqs.reduce((n, s) => n + s.length, 0);
-      detected.textContent = `${seqs.length} ${queryType} sequence${seqs.length > 1 ? "s" : ""}, ${total} letters.`;
+    const summary = summarizeSequences(sequence.value);
+    queryType = summary.type;
+    detected.textContent = summary.message;
+    if (subjectBox) {
+      const targets = summarizeSequences(subject.value);
+      subjectType = targets.type;
+      subjectBox.querySelector("[data-bk-detected]").textContent = targets.message;
     }
   }
 
@@ -181,7 +203,7 @@ function setupSearch(root) {
     if (program.value && !compatible(program.value)) program.value = "";
     if (!program.value) {
       const first = [...program.options].find((o) => o.value && !o.disabled);
-      if (first && (queryType || data.databases[database.value])) program.value = first.value;
+      if (first && (queryType || targetType())) program.value = first.value;
     }
   }
 
@@ -223,8 +245,11 @@ function setupSearch(root) {
 
   function updateDatabase() {
     const db = data.databases[database.value];
-    dbDescription.textContent = db ? db.description : "";
+    dbDescription.textContent = isSubject()
+      ? "Align the queries with the target sequences below."
+      : db ? db.description : "";
     root.querySelector("[data-bk-example]").disabled = !(db && db.example);
+    if (subjectBox) subjectBox.hidden = !isSubject();
   }
 
   function refresh() {
@@ -239,7 +264,19 @@ function setupSearch(root) {
   program.addEventListener("change", updateOptions);
   task.addEventListener("change", updateOptions);
   preset.addEventListener("change", updateOptions);
-  const clearStatus = setupFiles(root, sequence, data.max_file_bytes || 2_100_000, refresh);
+  const clearStatus = setupFiles(queryBox, sequence, data.max_file_bytes || 2_100_000, refresh);
+  if (subjectBox) {
+    // The box shows only for "Sequences I enter", so its hint is not needed.
+    subjectBox.querySelector("[data-bk-subject-help]").hidden = true;
+    const clearSubject = setupFiles(subjectBox, subject, data.max_subject_file_bytes || 2_100_000, refresh);
+    subject.addEventListener("input", refresh);
+    subjectBox.querySelector("[data-bk-clear]").addEventListener("click", () => {
+      clearSubject();
+      subject.value = "";
+      refresh();
+      subject.focus();
+    });
+  }
   root.querySelector("[data-bk-example]").addEventListener("click", () => {
     const db = data.databases[database.value];
     if (db && db.example) {
@@ -248,7 +285,7 @@ function setupSearch(root) {
       refresh();
     }
   });
-  root.querySelector("[data-bk-clear]").addEventListener("click", () => {
+  queryBox.querySelector("[data-bk-clear]").addEventListener("click", () => {
     clearStatus();
     sequence.value = "";
     refresh();

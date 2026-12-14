@@ -9,6 +9,10 @@ release may contain incompatible changes; they are listed under "Upgrade notes".
 
 ### Added
 
+- Align queries with sequences of your own instead of a database: choose "Sequences I
+  enter (no database)" and paste the targets (BLAST's `-subject`). Up to `MAX_SUBJECTS`
+  (100) sequences and `MAX_SUBJECT_LENGTH` (1,000,000) letters. Results, downloads, full
+  sequences and "Edit search" work as for databases; the API takes `"subject"`.
 - A JSON API under `api/`: list the databases, submit a search (checked like the search
   form, and subject to the same rate limits) and follow its status, which lists the URLs
   of the results. No token is needed; `"API_ENABLED": False` turns it off. See the new
@@ -35,10 +39,15 @@ release may contain incompatible changes; they are listed under "Upgrade notes".
 
 ### Upgrade notes
 
-- Run `python manage.py migrate` (new field `Job.client`).
+- Run `python manage.py migrate` (new fields `Job.client`, `Job.subject_count`,
+  `Job.subject_length`).
 - Rate limits are on by default. Behind a reverse proxy, all users share the proxy's
   address until you set `CLIENT_IP_HEADER` (see the deployment guide); to keep the old
   behaviour, set `"RATE_LIMIT": None`.
+- Sites that override `blastkit/search.html` should add the target sequences box (the
+  `subject` field inside `<div data-bk-sequence-box data-bk-subject-box>`, see the
+  default template) and the `data-bk-sequence-box` attribute on the query box. Without
+  them the page still works, but the new choice has no box to paste into.
 - Sites that override `blastkit/result.html` should add the new
   `<details class="bk-part" data-bk-section="chord" hidden>` part (with a
   `<div data-bk-chord>` inside) after the statistics part to show the chord diagram.

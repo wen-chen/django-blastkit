@@ -23,7 +23,7 @@ from django.views.decorators.csrf import csrf_exempt
 from . import downloads, jobs, ratelimit, runner
 from .conf import settings
 from .databases import load_databases
-from .forms import SearchForm, evalue_label
+from .forms import SUBJECT_CHOICE, SearchForm, evalue_label
 from .models import Job
 from .programs import MATRICES, PRESETS, PROGRAMS
 
@@ -34,6 +34,7 @@ BODY_OVERHEAD = 100_000  # bytes allowed in a request body beyond the sequence t
 FIELDS = (
     "sequence",
     "database",
+    "subject",
     "program",
     "task",
     "evalue",
@@ -137,7 +138,7 @@ class BadRequest(Exception):
 
 
 def max_body_bytes() -> int:
-    return 2 * settings.MAX_TOTAL_LENGTH + BODY_OVERHEAD
+    return 2 * (settings.MAX_TOTAL_LENGTH + settings.MAX_SUBJECT_LENGTH) + BODY_OVERHEAD
 
 
 def read_body(request) -> dict[str, Any]:
@@ -196,6 +197,13 @@ def form_data(data: dict[str, Any]) -> dict[str, str]:
         raise BadRequest(
             _("Wrong type of value for: %(names)s.") % {"names": ", ".join(sorted(wrong))}
         )
+    if "subject" in values:
+        # Target sequences instead of a database (spec v0.3 section 6).
+        if "database" in values:
+            raise BadRequest(_('Give either "database" or "subject", not both.'))
+        values["database"] = SUBJECT_CHOICE
+    elif values.get("database") == SUBJECT_CHOICE:
+        raise BadRequest(_('Send target sequences as "subject".'))
     # The page always sends these; the API lets them be left out.
     values.setdefault("evalue", evalue_label(settings.DEFAULT_EVALUE))
     values.setdefault("max_target_seqs", str(settings.DEFAULT_MAX_TARGET_SEQS))
@@ -227,7 +235,13 @@ def submit(request):
         response = error(exc.message, 429, "rate_limited")
         response["Retry-After"] = str(exc.retry_after)
         return response
-    job = jobs.submit(form.parsed, parameters, form.database, client=client)
+    job = jobs.submit(
+        form.parsed,
+        parameters,
+        form.database,
+        client=client,
+        subjects=form.subjects if form.is_subject_search else None,
+    )
     response = JsonResponse(job_data(request, job), status=200 if job.is_finished else 202)
     response["Location"] = _url(request, "blastkit:api_job", job.pk)
     return response
@@ -264,7 +278,8 @@ def job_data(request, job: Job) -> dict[str, Any]:
         "status": job.status,
         "program": job.program,
         "task": job.task or None,
-        "database": job.database_key,
+        "database": job.database_key or None,
+        "subject_count": job.subject_count,
         "query_count": job.query_count,
         "created": _time(job.created_at),
         "started": _time(job.started_at),

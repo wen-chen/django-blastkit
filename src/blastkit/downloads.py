@@ -28,6 +28,7 @@ logger = logging.getLogger("blastkit")
 
 DIRECT = "direct"
 SCAN = "scan"
+SUBJECT = "subject"  # target sequences entered by the user, kept in the job's subject.fa
 NONE = "none"
 MODES = (DIRECT, SCAN, NONE)
 
@@ -224,8 +225,11 @@ def full_sequences(job: Job, selected: Iterable[Selected]) -> Iterator[str]:
     rather than in the middle of a response. The returned iterator removes its temporary
     files when it is exhausted or closed.
     """
-    database = _current_database(job)
-    mode = sequence_mode(database)
+    if job.is_subject_search:
+        database, mode = None, SUBJECT
+    else:
+        database = _current_database(job)
+        mode = sequence_mode(database)
     if mode == NONE:
         raise DownloadError(
             mode_reason(database, mode) + " " + _("You can download the aligned regions."), 409
@@ -243,6 +247,8 @@ def full_sequences(job: Job, selected: Iterable[Selected]) -> Iterator[str]:
             )
             % {"limit": limit, "count": len(hits)}
         )
+    if mode == SUBJECT:
+        return _TemporaryFasta(_subject_records(job, hits), ())
     stem = viewdata.view_dir(job) / f"tmp-{secrets.token_hex(8)}"
     entries = stem.with_name(stem.name + "-entries.txt")
     output = stem.with_name(stem.name + "-out.txt")
@@ -270,6 +276,36 @@ def full_sequences(job: Job, selected: Iterable[Selected]) -> Iterator[str]:
         output.unlink(missing_ok=True)
         raise
     return _TemporaryFasta(records, (entries, output))
+
+
+def read_fasta(path: Path) -> dict[str, str]:
+    """ID -> sequence of a FASTA file written by blastkit (unique IDs)."""
+    sequences: dict[str, list[str]] = {}
+    current: list[str] = []
+    with path.open(encoding="utf-8") as handle:
+        for line in handle:
+            if line.startswith(">"):
+                words = line[1:].split(None, 1)
+                current = sequences.setdefault(words[0] if words else "", [])
+            else:
+                current.append(line.strip())
+    return {key: "".join(parts) for key, parts in sequences.items()}
+
+
+def _subject_records(job: Job, hits: list[dict[str, Any]]) -> list[tuple[dict[str, Any], str]]:
+    try:
+        sequences = read_fasta(job.subject_path)
+    except OSError as exc:
+        logger.error("Reading the target sequences of job %s failed: %s", job.pk, exc)
+        raise DownloadError(_("The sequences could not be retrieved."), 500) from exc
+    records = []
+    for hit in hits:
+        sequence = sequences.get(hit["seqid"])
+        if sequence is None:
+            logger.error("Target sequence %r not found (job %s)", hit["seqid"], job.pk)
+            raise DownloadError(_("The sequences could not be retrieved."), 500)
+        records.append((hit, sequence))
+    return records
 
 
 def _current_database(job: Job) -> Database:

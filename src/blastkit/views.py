@@ -13,13 +13,14 @@ from django.template.backends.django import DjangoTemplates
 from django.urls import reverse
 from django.utils.cache import patch_vary_headers
 from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
 
 from . import downloads, jobs, ratelimit, runner, viewdata
 from .conf import settings
 from .databases import get_database, load_databases
-from .forms import SearchForm, evalue_label
+from .forms import SUBJECT_CHOICE, SearchForm, evalue_label
 from .models import Job
 from .programs import PRESETS, PROGRAMS, ParameterError, SearchParameters, programs_metadata
 
@@ -95,11 +96,13 @@ def _edit_initial(job: Job) -> dict:
         low_complexity = program.low_complexity_default if program else True
     initial = {
         "sequence": job.query_path.read_text(encoding="utf-8"),
-        "database": job.database_key,
+        "database": job.database_key or SUBJECT_CHOICE,
         "program": job.program,
         "task": job.task,
         "low_complexity": low_complexity,
     }
+    if job.is_subject_search and job.subject_path.is_file():
+        initial["subject"] = job.subject_path.read_text(encoding="utf-8")
     if params.get("evalue") is not None:
         initial["evalue"] = evalue_label(params["evalue"])
     for name in ("max_target_seqs", "preset", "word_size", "matrix"):
@@ -122,7 +125,13 @@ def search(request):
                 limited = exc
                 form.add_error(None, exc.message)
             else:
-                job = jobs.submit(form.parsed, form.parameters, form.database, client=client)
+                job = jobs.submit(
+                    form.parsed,
+                    form.parameters,
+                    form.database,
+                    client=client,
+                    subjects=form.subjects if form.is_subject_search else None,
+                )
                 return redirect("blastkit:job", job_id=job.pk)
     else:
         edit_job, edit_asked = _edited_job(request)
@@ -131,6 +140,8 @@ def search(request):
     page_data = {
         **programs_metadata(),
         "max_file_bytes": 2 * settings.MAX_TOTAL_LENGTH + 100_000,
+        "max_subject_file_bytes": 2 * settings.MAX_SUBJECT_LENGTH + 100_000,
+        "subject_choice": SUBJECT_CHOICE,
         "databases": {
             db.key: {"type": db.type, "description": db.description, "example": db.example_text()}
             for db in databases
@@ -146,7 +157,9 @@ def search(request):
             "edit_job": edit_job,
             "edit_missing": edit_asked and edit_job is None,
             "edit_database_missing": bool(
-                edit_job and not any(db.key == edit_job.database_key for db in databases)
+                edit_job
+                and not edit_job.is_subject_search
+                and not any(db.key == edit_job.database_key for db in databases)
             ),
         },
         status=429 if limited else 200,
@@ -190,6 +203,8 @@ def job(request, job_id):
 
 def _sequence_mode(job: Job) -> tuple[str, str]:
     """Whether full hit sequences can be downloaded for *job*, and why not."""
+    if job.is_subject_search:
+        return downloads.SUBJECT, ""
     database = get_database(job.database_key)
     if (
         database is None
@@ -455,6 +470,12 @@ def sequence(request, job_id, query, hit):
 
 
 def _database_title(job: Job) -> str:
+    if job.is_subject_search:
+        return ngettext(
+            "Sequence entered by the user (%(count)d)",
+            "Sequences entered by the user (%(count)d)",
+            job.subject_count,
+        ) % {"count": job.subject_count}
     for db in load_databases():
         if db.key == job.database_key:
             return db.title

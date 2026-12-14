@@ -18,6 +18,12 @@ transcripts, Swiss-Prot, ZFLNC and CRISPRlnc; you can repeat each step there wit
 - Choose a **Database**. Leave **Program** empty to let django-blastkit pick one that
   suits your sequences and the database (blastn for nucleotide against nucleotide, blastx
   for nucleotide against protein, and so on).
+- To compare your sequences with a few sequences of your own instead of a database,
+  choose **Sequences I enter (no database)** at the end of the database list and paste
+  them (or load a file) into **Target sequences**: up to 100 sequences, 1,000,000 letters
+  in total. The program is chosen from the types of both sets, for example tblastn for
+  protein queries and nucleotide targets. The results page works as for a database, and
+  full sequences can be downloaded; **Edit search** brings back both sets.
 - **Advanced options** hold the e-value cut-off, the maximum number of hits, the
   low-complexity filter and the program's scoring options.
 

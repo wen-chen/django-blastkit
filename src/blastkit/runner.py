@@ -187,35 +187,32 @@ def run_search(
     arguments: list[str],
     *,
     query: Path,
-    database: Path,
+    database: Path | None = None,
     archive: Path,
+    subject: Path | None = None,
     timeout: float | None = None,
     threads: int | None = None,
 ) -> RunResult:
     """Run a BLAST search and write an ASN.1 archive (``-outfmt 11``) to *archive*.
 
+    Searches *database*, or aligns with the sequences in the FASTA file *subject*.
     *program* and *arguments* must come from :mod:`blastkit.programs`.
     """
     from .programs import PROGRAMS
 
     if program not in PROGRAMS:
         raise ValueError(f"Unknown program: {program!r}")
+    if (database is None) == (subject is None):
+        raise ValueError("Give either a database or a subject file.")
     timeout = settings.TIMEOUT if timeout is None else timeout
     threads = settings.THREADS if threads is None else threads
-    command = [
-        executable(program),
-        *arguments,
-        "-query",
-        str(query),
-        "-db",
-        str(database),
-        "-out",
-        str(archive),
-        "-outfmt",
-        ARCHIVE_FORMAT,
-        "-num_threads",
-        str(int(threads)),
-    ]
+    command = [executable(program), *arguments, "-query", str(query)]
+    if subject is not None:
+        # BLAST+ ignores -num_threads with -subject (and warns about it).
+        command += ["-subject", str(subject)]
+    else:
+        command += ["-db", str(database), "-num_threads", str(int(threads))]
+    command += ["-out", str(archive), "-outfmt", ARCHIVE_FORMAT]
     return _check(_run(command, timeout), program)
 
 

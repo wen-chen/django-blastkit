@@ -10,6 +10,7 @@ import {
   isGzip,
   parseQueries,
   readSequenceFile,
+  summarizeSequences,
 } from "../../src/blastkit/static/blastkit/blastkit.js";
 
 test("detectType: nucleotide when ACGTUN are more than 90% of the letters", () => {
@@ -61,4 +62,17 @@ test("readSequenceFile: size limit, gzip, binary, FASTQ, plain text", () => {
   assert.ok(isGzip(new Uint8Array([0x1f, 0x8b])) && !isGzip(new Uint8Array([0x1f])));
   assert.equal(formatBytes(512), "512 bytes");
   assert.equal(formatBytes(34_000), "34 KB");
+});
+
+test("summarizeSequences describes the sequences and their type", () => {
+  assert.deepEqual(summarizeSequences(""), { type: null, message: "" });
+  assert.deepEqual(summarizeSequences(">a\nACGTACGT\n>b\nACGT"), {
+    type: "nucleotide",
+    message: "2 nucleotide sequences, 12 letters.",
+  });
+  assert.deepEqual(summarizeSequences("MKLVVLGAAG"), {
+    type: "protein",
+    message: "1 protein sequence, 10 letters.",
+  });
+  assert.equal(summarizeSequences(">a\nACGTACGT\n>b\nMKLWQEFP").message, "Mixed nucleotide and protein sequences.");
 });
