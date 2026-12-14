@@ -9,6 +9,11 @@ release may contain incompatible changes; they are listed under "Upgrade notes".
 
 ### Added
 
+- `django-blastkit makedb` and `manage.py blastkit_makedb` build a BLAST database from a
+  FASTA file (also `.gz`): the sequence type is detected, and `-parse_seqids` is used when
+  the IDs allow it (otherwise the reason is shown). They print the settings entry for the
+  new database. `django-blastkit` is a new command installed with the package; it needs
+  no Django project (`django-blastkit version` shows the versions found).
 - A "Chord diagram" section on the result page (closed by default): the queries and the
   first `CHORD_TOP_HITS` hits of each around a circle, with a band for every HSP,
   coloured by query and shaded by e-value. Hovering over a sequence shows its bands; a
