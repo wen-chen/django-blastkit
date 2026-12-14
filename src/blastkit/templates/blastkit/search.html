@@ -4,6 +4,14 @@
   {{ page_data|json_script:"bk-page-data" }}
   <form method="post" class="bk-form" novalidate>
     {% csrf_token %}
+    {% if edit_job %}
+    <div class="alert alert-info" role="status">
+      {% blocktranslate with time=edit_job.created_at|date:"Y-m-d H:i" %}Editing the search from {{ time }}.{% endblocktranslate %}
+      {% if edit_database_missing %}{% translate "Its database is no longer available; choose another one." %}{% endif %}
+    </div>
+    {% elif edit_missing %}
+    <div class="alert alert-warning" role="status">{% translate "The search to edit does not exist or has expired." %}</div>
+    {% endif %}
     {% for error in form.non_field_errors %}
     <div class="alert alert-danger" role="alert">{{ error }}</div>
     {% endfor %}
@@ -12,12 +20,15 @@
       <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-1">
         <label class="form-label mb-0" for="{{ form.sequence.id_for_label }}">{{ form.sequence.label }}</label>
         <div class="d-flex gap-2">
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-bk-load-file hidden>{% translate "Load from file" %}</button>
+          <input type="file" class="d-none" data-bk-file-input accept=".fa,.fasta,.fna,.faa,.fas,.ffn,.frn,.txt,.fq,.fastq,text/plain" tabindex="-1" aria-hidden="true">
           <button type="button" class="btn btn-sm btn-outline-secondary" data-bk-example>{% translate "Use example" %}</button>
           <button type="button" class="btn btn-sm btn-outline-secondary" data-bk-clear>{% translate "Clear" %}</button>
         </div>
       </div>
       {{ form.sequence }}
       <div class="form-text bk-detected" data-bk-detected aria-live="polite"></div>
+      <div class="form-text" data-bk-file-status role="status"></div>
       {% for error in form.sequence.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
     </div>
 
@@ -31,7 +42,7 @@
       </div>
     </div>
 
-    <details class="bk-advanced mt-3 mb-3"{% if form.errors %} open{% endif %}>
+    <details class="bk-advanced mt-3 mb-3"{% if form.errors or edit_job %} open{% endif %}>
       <summary>{% translate "Advanced options" %}</summary>
       <div class="row g-3 mt-1">
         <div class="col-6 col-md-3">{% include "blastkit/includes/field.html" with field=form.evalue %}</div>
@@ -44,6 +55,8 @@
       </div>
     </details>
 
-    <button type="submit" class="btn btn-primary">{% translate "Search" %}</button>
+    <div class="bk-submit-bar">
+      <button type="submit" class="btn btn-primary">{% translate "Search" %}</button>
+    </div>
   </form>
 </div>

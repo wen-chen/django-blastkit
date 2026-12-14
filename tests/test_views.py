@@ -1,3 +1,4 @@
+import html
 import json
 import re
 import uuid
@@ -69,6 +70,84 @@ class TestSearchPage:
         client = Client(enforce_csrf_checks=True)
         assert post(client).status_code == 403
         assert Job.objects.count() == 0
+
+
+class TestEditSearch:
+    def edit(self, client, job_id):
+        return client.get(SEARCH, {"job": str(job_id)}).content.decode()
+
+    def test_prefilled_from_job(self, client, worker_backend):
+        post(
+            client,
+            sequence=">q1 first\nACGTACGTACGTACGTACGTAAAA\n",
+            task="blastn",
+            evalue="10",
+            max_target_seqs="100",
+            word_size="7",
+            low_complexity=None,
+        )
+        job = Job.objects.get()
+        html = self.edit(client, job.pk)
+        assert "Editing the search from" in html
+        assert "&gt;q1 first\nACGTACGTACGTACGTACGTAAAA" in html
+        assert '<option value="blastn" selected>blastn</option>' in html
+        for name, value in [("task", "blastn"), ("evalue", "10"), ("max_target_seqs", "100")]:
+            selected = rf'<select name="{name}"[^>]*>.*?<option value="{value}" selected>'
+            assert re.search(selected, html, re.S), name
+        assert 'name="word_size" value="7"' in html
+        assert not re.search(r'name="low_complexity"[^>]*checked', html)
+        assert '<details class="bk-advanced mt-3 mb-3" open>' in html
+
+    def test_program_default_low_complexity(self, client, worker_backend):
+        post(client)
+        job = Job.objects.get()
+        job.parameters = {**job.parameters, "low_complexity": None}
+        job.save()
+        assert re.search(r'name="low_complexity"[^>]*checked', self.edit(client, job.pk))
+
+    def test_resubmit_with_changed_evalue(self, client, worker_backend):
+        post(client, evalue="10")
+        job = Job.objects.get()
+        page = self.edit(client, job.pk)
+        textarea = r'<textarea name="sequence"[^>]*>\n?(.*?)</textarea>'
+        sequence = re.search(textarea, page, re.S).group(1)
+        response = post(client, sequence=html.unescape(sequence), evalue="0.001")
+        assert response.status_code == 302
+        new = Job.objects.exclude(pk=job.pk).get()
+        assert new.parameters["evalue"] == 0.001
+        assert new.query_path.read_text() == job.query_path.read_text()
+
+    @pytest.mark.parametrize("value", ["not-a-uuid", str(uuid.uuid4())])
+    def test_missing_job(self, client, value):
+        html = client.get(SEARCH, {"job": value}).content.decode()
+        assert "The search to edit does not exist or has expired." in html
+        assert "Editing the search" not in html
+
+    def test_expired_job(self, client, worker_backend):
+        post(client)
+        Job.objects.update(created_at=timezone.now() - timedelta(days=365))
+        html = self.edit(client, Job.objects.get().pk)
+        assert "does not exist or has expired" in html
+
+    def test_database_removed(self, client, worker_backend):
+        post(client)
+        Job.objects.update(database_key="gone")
+        html = self.edit(client, Job.objects.get().pk)
+        assert "Its database is no longer available" in html
+
+    def test_no_notice_without_parameter(self, client):
+        html = client.get(SEARCH).content.decode()
+        assert "Editing the search" not in html and "does not exist" not in html
+        assert 'class="bk-submit-bar"' in html
+        assert "data-bk-load-file hidden" in html  # shown by the script
+        data = json.loads(re.search(r'id="bk-page-data"[^>]*>(.*?)</script>', html, re.S).group(1))
+        assert data["max_file_bytes"] == 2 * 1_000_000 + 100_000
+
+    def test_edit_links(self, client, worker_backend):
+        post(client)
+        job = Job.objects.get()
+        html = client.get(f"/blast/job/{job.pk}/").content.decode()
+        assert f'href="/blast/?job={job.pk}">Edit search</a>' in html
 
 
 class TestSubmit:
@@ -225,6 +304,7 @@ class TestResults:
         assert "2.17.0+" in html
         assert 'href="#query-1-hit-1"' in html and 'id="query-1-hit-1"' in html
         assert "bk-query-nav" in html
+        assert f'href="/blast/?job={job.pk}">Edit search</a>' in html
 
     def test_single_query_listed_in_sidebar(self, client, job_dir):
         post(client, sequence=(DATA / "query_dup.fa").read_text(), database="dup")

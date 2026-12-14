@@ -139,7 +139,10 @@ uv run python manage.py runserver
 you what to fix (for example a wrong database path).
 
 Open <http://127.0.0.1:8000/> in your browser, click "Use example" (or paste a sequence)
-and press "Search".
+and press "Search". You can also drop a FASTA or FASTQ file onto the sequence box, or
+choose one with "Load from file"; FASTQ reads are converted to FASTA. The file is read by
+your browser and is not uploaded as a file. On the results page, "Edit search" opens the
+form again with the same sequences and options, so you can change one and search again.
 
 Stop the server with Ctrl+C.
 

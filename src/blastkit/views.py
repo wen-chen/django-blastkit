@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import uuid
 from functools import lru_cache
 
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse, StreamingHttpResponse
@@ -20,7 +21,7 @@ from .conf import settings
 from .databases import get_database, load_databases
 from .forms import SearchForm, evalue_label
 from .models import Job
-from .programs import PRESETS, ParameterError, SearchParameters, programs_metadata
+from .programs import PRESETS, PROGRAMS, ParameterError, SearchParameters, programs_metadata
 
 _BLOCK_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 MAX_ALIGNMENT_HITS = 200  # hits per request to the alignments endpoint (spec v0.2 4.4)
@@ -71,18 +72,57 @@ def _get_job(job_id) -> Job:
     return job
 
 
+def _edited_job(request) -> tuple[Job | None, bool]:
+    """The job named by ``?job=<uuid>`` (Edit search), and whether one was asked for."""
+    value = request.GET.get("job")
+    if not value:
+        return None, False
+    try:
+        job = Job.objects.get(pk=uuid.UUID(value))
+    except (ValueError, Job.DoesNotExist):
+        return None, True
+    if job.is_expired or not job.query_path.is_file():
+        return None, True
+    return job, True
+
+
+def _edit_initial(job: Job) -> dict:
+    """Form values that repeat *job*'s search (spec v0.2 section 11)."""
+    params = job.parameters
+    program = PROGRAMS.get(job.program)
+    low_complexity = params.get("low_complexity")
+    if low_complexity is None:
+        low_complexity = program.low_complexity_default if program else True
+    initial = {
+        "sequence": job.query_path.read_text(encoding="utf-8"),
+        "database": job.database_key,
+        "program": job.program,
+        "task": job.task,
+        "low_complexity": low_complexity,
+    }
+    if params.get("evalue") is not None:
+        initial["evalue"] = evalue_label(params["evalue"])
+    for name in ("max_target_seqs", "preset", "word_size", "matrix"):
+        if params.get(name) is not None:
+            initial[name] = params[name]
+    return initial
+
+
 @require_http_methods(["GET", "POST"])
 def search(request):
+    edit_job, edit_asked = None, False
     if request.method == "POST":
         form = SearchForm(request.POST)
         if form.is_valid():
             job = jobs.submit(form.parsed, form.parameters, form.database)
             return redirect("blastkit:job", job_id=job.pk)
     else:
-        form = SearchForm()
+        edit_job, edit_asked = _edited_job(request)
+        form = SearchForm(initial=_edit_initial(edit_job) if edit_job else None)
     databases = load_databases()
     page_data = {
         **programs_metadata(),
+        "max_file_bytes": 2 * settings.MAX_TOTAL_LENGTH + 100_000,
         "databases": {
             db.key: {"type": db.type, "description": db.description, "example": db.example_text()}
             for db in databases
@@ -91,7 +131,16 @@ def search(request):
     return render_page(
         request,
         "blastkit/search.html",
-        {"form": form, "databases": databases, "page_data": page_data},
+        {
+            "form": form,
+            "databases": databases,
+            "page_data": page_data,
+            "edit_job": edit_job,
+            "edit_missing": edit_asked and edit_job is None,
+            "edit_database_missing": bool(
+                edit_job and not any(db.key == edit_job.database_key for db in databases)
+            ),
+        },
     )
 
 
