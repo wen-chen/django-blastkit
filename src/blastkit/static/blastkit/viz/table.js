@@ -1,7 +1,7 @@
 // Hit table: sorting, filtering, selection, windowing (spec v0.2 section 10).
 // The functions marked "pure" do not touch the DOM and are tested in Node.js.
 
-import { databaseTitles } from "./data.js";
+import { databaseTitles, extraCell, extraColumns } from "./data.js";
 import { formatEvalue } from "./scale.js";
 
 /** Rows beyond which only the rows near the viewport are rendered. */
@@ -19,32 +19,57 @@ export const SORT_COLUMNS = {
 
 export const DEFAULT_SORT = { key: "num", dir: "asc" };
 
+/** Prefix of the sort keys of number columns added by a hit_annotator. */
+export const EXTRA_SORT = "x:";
+
+function sortSpec(key) {
+  return SORT_COLUMNS[key] || (key.startsWith(EXTRA_SORT) ? { best: "desc" } : null);
+}
+
 /** Pure. Sort after a click on *key*: best first, then reversed, then BLAST's order. */
 export function nextSort(current, key) {
-  if (key === "num" || !SORT_COLUMNS[key]) return DEFAULT_SORT;
-  const best = SORT_COLUMNS[key].best;
+  if (key === "num" || !sortSpec(key)) return DEFAULT_SORT;
+  const best = sortSpec(key).best;
   if (current.key !== key) return { key, dir: best };
   if (current.dir === best) return { key, dir: best === "asc" ? "desc" : "asc" };
   return DEFAULT_SORT;
 }
 
 function value(hit, key) {
-  return key === "num" ? hit.num : hit.summary[key];
+  if (key === "num") return hit.num;
+  if (key.startsWith(EXTRA_SORT)) {
+    const v = hit.extra ? hit.extra[key.slice(EXTRA_SORT.length)] : undefined;
+    return typeof v === "number" ? v : null;
+  }
+  return hit.summary[key];
 }
 
-/** Pure. A sorted copy of *hits*; ties keep BLAST's order. */
+/** Pure. A sorted copy of *hits*; ties keep BLAST's order, missing values go last. */
 export function sortHits(hits, sort) {
   const sign = sort.dir === "desc" ? -1 : 1;
   return [...hits].sort((a, b) => {
     const va = value(a, sort.key);
     const vb = value(b, sort.key);
-    if (va !== vb) return va < vb ? -sign : sign;
+    if (va !== vb) {
+      if (va === null) return 1;
+      if (vb === null) return -1;
+      return va < vb ? -sign : sign;
+    }
     return a.num - b.num;
   });
 }
 
-/** Pure. Hits passing the filter {maxEvalue, minIdentity, minCover, text}; empty = any. */
-export function filterHits(hits, filter = {}) {
+/** Pure. The text the filter searches: ID, description and the extra column texts. */
+export function searchText(hit, columns = []) {
+  const extra = columns.map((column) => extraCell(column, hit).text).filter(Boolean);
+  return [hit.id, hit.description, ...extra].join(" ").toLowerCase();
+}
+
+/**
+ * Pure. Hits passing the filter {maxEvalue, minIdentity, minCover, text}; empty = any.
+ * The text is searched in the ID, description and the extra *columns*.
+ */
+export function filterHits(hits, filter = {}, columns = []) {
   const words = (filter.text || "").toLowerCase().split(/\s+/).filter(Boolean);
   const number = (v) => (v === "" || v === null || v === undefined ? null : Number(v));
   const maxEvalue = number(filter.maxEvalue);
@@ -56,7 +81,7 @@ export function filterHits(hits, filter = {}) {
     if (minIdentity !== null && s.identity < minIdentity) return false;
     if (minCover !== null && s.queryCover < minCover) return false;
     if (words.length) {
-      const text = `${hit.id} ${hit.description}`.toLowerCase();
+      const text = searchText(hit, columns);
       if (!words.every((w) => text.includes(w))) return false;
     }
     return true;
@@ -126,7 +151,7 @@ let uid = 0;
 
 /** The interactive hit table of one query, replacing the server-rendered one. */
 export class HitTable {
-  constructor({ section, query, qIndex, data, selection, onReveal }) {
+  constructor({ section, query, qIndex, data, report, selection, onReveal }) {
     this.section = section;
     this.query = query;
     this.qIndex = qIndex;
@@ -137,6 +162,7 @@ export class HitTable {
     this.shown = query.hits;
     this.id = `bk-t${(uid += 1)}`;
     this.dbTitles = databaseTitles(data);
+    this.extraColumns = extraColumns(report);
     const wrapper = section.querySelector("[data-bk-table]");
     if (!wrapper) return;
     section
@@ -200,7 +226,7 @@ export class HitTable {
       type: "search",
       class: "form-control form-control-sm",
       name: "text",
-      placeholder: "ID or description",
+      placeholder: this.extraColumns.length ? "ID, description, ..." : "ID or description",
     });
     this.count = h("div", { class: "col-auto small text-body-secondary ms-auto", "aria-live": "polite" });
     const form = h(
@@ -242,8 +268,13 @@ export class HitTable {
       );
     });
     this.headers = new Map();
-    const columns = this.dbTitles ? [...COLUMNS] : COLUMNS;
+    const columns = [...COLUMNS];
     if (this.dbTitles) columns.splice(2, 0, { key: "db", label: "Database" });
+    for (const column of this.extraColumns) {
+      const number = column.type === "number";
+      columns.push({ key: column.key, label: column.label, sort: number ? EXTRA_SORT + column.key : null, end: number });
+    }
+    this.columnCount = columns.length + 1;
     const ths = columns.map((col) => {
       const text = col.label || SORT_COLUMNS[col.sort].label;
       const th = h("th", { scope: "col", class: col.end ? "text-end" : null });
@@ -300,12 +331,17 @@ export class HitTable {
       h("td", { class: "text-end text-nowrap" }, t.evalue),
       h("td", { class: "text-end" }, t.identity),
       h("td", { class: "text-end" }, t.queryCover),
-      h("td", { class: "text-end" }, t.length)
+      h("td", { class: "text-end" }, t.length),
+      this.extraColumns.map((column) => {
+        const cell = extraCell(column, hit);
+        const content = cell.url ? h("a", { href: cell.url, target: "_blank", rel: "noopener" }, cell.text) : cell.text;
+        return h("td", { class: column.type === "number" ? "text-end" : null }, content);
+      })
     );
   }
 
   update() {
-    this.shown = sortHits(filterHits(this.query.hits, this.filter), this.sort);
+    this.shown = sortHits(filterHits(this.query.hits, this.filter, this.extraColumns), this.sort);
     for (const [key, th] of this.headers) {
       if (this.sort.key === key && key !== "num") {
         th.setAttribute("aria-sort", this.sort.dir === "asc" ? "ascending" : "descending");
@@ -370,7 +406,7 @@ export class HitTable {
     if (!force && range[0] === this.range[0] && range[1] === this.range[1]) return;
     this.range = range;
     const spacer = (rows) =>
-      rows ? h("tr", { class: "bk-spacer", "aria-hidden": "true" }, h("td", { colspan: "9", style: `height: ${rows * this.rowHeight}px` })) : null;
+      rows ? h("tr", { class: "bk-spacer", "aria-hidden": "true" }, h("td", { colspan: String(this.columnCount), style: `height: ${rows * this.rowHeight}px` })) : null;
     const rows = this.shown.slice(range[0], range[1]).map((hit) => this.row(hit));
     this.body.replaceChildren(
       ...[spacer(range[0]), ...rows, spacer(this.shown.length - range[1])].filter(Boolean)

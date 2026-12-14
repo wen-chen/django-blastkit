@@ -18,7 +18,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from . import links, merging, runner, viewdata
+from . import annotate, links, merging, runner, viewdata
 from .conf import settings
 from .databases import Database, get_database
 from .models import Job
@@ -420,13 +420,38 @@ def output_file(job: Job, fmt: str, database: str | None = None) -> Path:
     """Path of the job's result in a download format, converting it when needed.
 
     For a search in several databases, BLAST's own formats need the key of one of them
-    (*database*); the tables are merged. Raises :class:`JobError` with a user-facing
-    message when the file cannot be produced.
+    (*database*); the tables are merged. The full table gets the extra columns of a
+    ``hit_annotator``. Raises :class:`JobError` with a user-facing message when the
+    file cannot be produced.
     """
     if fmt not in runner.DOWNLOAD_FORMATS:
         raise ValueError(f"Unknown format {fmt!r}")
     if job.status != Job.Status.DONE:
         raise JobError(_("This search has no results."))
+    path = _output_file(job, fmt, database)
+    if fmt == "tsv-full":
+        return _annotated_table(job, path, database or job.database_key)
+    return path
+
+
+def _annotated_table(job: Job, path: Path, database: str) -> Path:
+    """*path* with the extra columns appended, when the job has any (spec v0.3 8)."""
+    if not viewdata.is_current(job):
+        return path
+    stored = annotate.stored(viewdata.view_dir(job))
+    if not stored or not stored.get("columns"):
+        return path
+    output = path.with_name(path.name.replace(".tsv", ".annotated.tsv"))
+    source_time = (viewdata.view_dir(job) / annotate.ANNOTATIONS).stat().st_mtime
+    if output.is_file() and output.stat().st_mtime >= source_time:
+        return output
+    partial = output.with_name(output.name + ".part")
+    annotate.write_table(path, partial, stored, database=database)
+    partial.replace(output)
+    return output
+
+
+def _output_file(job: Job, fmt: str, database: str | None) -> Path:
     if job.is_multi_database:
         return _multi_output_file(job, fmt, database)
     if fmt == "json":

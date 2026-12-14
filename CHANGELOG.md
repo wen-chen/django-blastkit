@@ -9,6 +9,14 @@ release may contain incompatible changes; they are listed under "Upgrade notes".
 
 ### Added
 
+- Extra hit columns and links from the host site: a database's `hit_annotator` function
+  receives all hits of a search at once and returns columns (text, numbers or links)
+  and links for each HSP, for example to JBrowse 2, UCSC or IGV. They are shown in the
+  hit table (numbers sortable, text searchable), in the alignment cards and in the full
+  table download. Unsafe URLs are dropped; errors and slow functions
+  (`ANNOTATOR_TIMEOUT`, 10 seconds) only leave the columns out. At most
+  `MAX_EXTRA_COLUMNS` (5). `blastkit_cleanup --refresh-views` prepares existing results
+  again.
 - Search several databases of the same type at once ("Also search other databases" on the
   search page, `"databases"` in the API; at most `MAX_DATABASES_PER_SEARCH`, 5). BLAST
   runs once per database; for each query the best hits of all databases are shown, with
@@ -47,8 +55,12 @@ release may contain incompatible changes; they are listed under "Upgrade notes".
 
 - Run `python manage.py migrate` (new fields `Job.client`, `Job.subject_count`,
   `Job.subject_length`, `Job.database_keys`, `Job.database_fingerprints`).
-- `report.json` is now format 4 (`databases`, and `db` on each hit); the files of
-  existing results are rebuilt when they are next viewed.
+- `report.json` is now format 4 (`databases` and `columns`, and `db`, `extra` and `links`
+  on hits); the files of existing results are rebuilt when they are next viewed.
+- Sites that override `blastkit/includes/hit_table.html` or
+  `blastkit/includes/alignment.html` show the `hit_annotator` columns only once the page
+  script has loaded; see the default templates (`report_columns`, `hit.extra_cells`,
+  `hsp.links`) to add them to the server-rendered part.
 - Rate limits are on by default. Behind a reverse proxy, all users share the proxy's
   address until you set `CLIENT_IP_HEADER` (see the deployment guide); to keep the old
   behaviour, set `"RATE_LIMIT": None`.

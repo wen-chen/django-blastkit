@@ -13,6 +13,7 @@
     {% if sequence_mode and sequence_mode != "none" %}<a href="{% url 'blastkit:sequence' job.pk query_index hit.num %}?download=1">{% translate "FASTA" %}</a>{% endif %}
     <a href="{% url 'blastkit:alignment_fasta' job.pk %}?hits={{ query_index }}.{{ hit.num }}">{% translate "Alignment" %}</a>
   </div>
+  {% if hit.extra_cells %}<ul class="list-inline small mb-2 bk-hit-extra">{% for cell in hit.extra_cells %}{% if cell.text %}<li class="list-inline-item"><span class="text-body-secondary">{{ cell.label }}:</span> {% if cell.url %}<a href="{{ cell.url }}" target="_blank" rel="noopener">{{ cell.text }}</a>{% else %}{{ cell.text }}{% endif %}</li>{% endif %}{% endfor %}</ul>{% endif %}
   {% for hsp in hit.hsps %}
   <div class="bk-hsp{% if not forloop.first %} mt-3 pt-3 border-top{% endif %}">
     <ul class="list-inline small mb-2">
@@ -23,6 +24,7 @@
       <li class="list-inline-item">{% translate "Gaps" %}: {{ hsp.gaps }}/{{ hsp.align_len }} ({{ hsp.gaps_percent|bk_percent:0 }})</li>
       {% if hsp.strand %}<li class="list-inline-item">{% translate "Strand" %}: {{ hsp.strand }}</li>{% endif %}
       {% if hsp.frame %}<li class="list-inline-item">{% translate "Frame" %}: {{ hsp.frame }}</li>{% endif %}
+      {% for link in hsp.links %}<li class="list-inline-item bk-hsp-link"><a href="{{ link.url }}" target="_blank" rel="noopener">{{ link.text }}</a></li>{% endfor %}
     </ul>
     <pre class="bk-alignment mb-0">{{ hsp.alignment_text }}</pre>
   </div>

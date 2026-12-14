@@ -1,7 +1,7 @@
 // Alignment cards: layout, colouring and on-demand rendering (spec v0.2 sections 5.3, 8).
 // The layout functions are pure and follow blastkit.results.Hsp.blocks() exactly.
 
-import { HSP, databaseTitles } from "./data.js";
+import { HSP, databaseTitles, extraCell, extraColumns } from "./data.js";
 import { cardActions } from "./downloads.js";
 import { drawHitmap } from "./hitmap.js";
 import { frameLabel, hspLabel, strandLabel } from "./labels.js";
@@ -201,6 +201,7 @@ export class QueryAlignments {
     this.jobId = data.job;
     this.data = data;
     this.dbTitles = databaseTitles(data);
+    this.extraColumns = extraColumns(report);
     this.cardHits = new WeakMap(); // card -> hit
     this.section = section;
     this.query = query;
@@ -328,6 +329,20 @@ export class QueryAlignments {
       ? h("a", { href: hit.url, target: "_blank", rel: "noopener" }, hit.id)
       : hit.id;
     const strings = this.strings.get(hit.num) || [];
+    const link = (cell) => h("a", { href: cell.url, target: "_blank", rel: "noopener" }, cell.text);
+    const extras = this.extraColumns
+      .map((column) => [column, extraCell(column, hit)])
+      .filter(([, cell]) => cell.text)
+      .map(([column, cell]) =>
+        h(
+          "li",
+          { class: "list-inline-item" },
+          h("span", { class: "text-body-secondary" }, `${column.label}:`),
+          " ",
+          cell.url ? link(cell) : cell.text
+        )
+      );
+    const hspLinks = hit.links || [];
     const hsps = hit.hsps.map((hsp, i) => {
       const name = hspLabel(i);
       const box = h("div", { class: "bk-alignment" });
@@ -338,7 +353,10 @@ export class QueryAlignments {
         h(
           "ul",
           { class: "list-inline small mb-2" },
-          hspSummary(hsp, this.program, name).map((text) => h("li", { class: "list-inline-item" }, text))
+          hspSummary(hsp, this.program, name).map((text) => h("li", { class: "list-inline-item" }, text)),
+          (hspLinks[i] || []).map((item) =>
+            h("li", { class: "list-inline-item bk-hsp-link" }, link({ text: item.text || item.url, url: item.url }))
+          )
         ),
         box
       );
@@ -369,6 +387,7 @@ export class QueryAlignments {
         h("span", {}, `Length: ${hit.length}`),
         cardActions({ data: this.data, qIndex: this.qIndex, hit })
       ),
+      extras.length ? h("ul", { class: "list-inline small mb-2 bk-hit-extra" }, extras) : null,
       h("div", { "data-bk-hitmap": "" }),
       hsps,
       h("a", { class: "small bk-back", href: `#${this.query.anchor}` }, "Back to the hit table")

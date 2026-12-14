@@ -9,6 +9,7 @@ from django.conf import settings as django_settings
 from django.core.checks import Error, Warning, register
 
 from . import runner
+from .annotate import get_annotator
 from .conf import DEFAULTS, JOB_BACKENDS, POSITIVE_INT_SETTINGS, settings
 from .databases import DATABASE_TYPES, Database, DatabaseConfigError
 from .links import get_callable
@@ -72,6 +73,16 @@ def check_databases(app_configs: Any = None, **kwargs: Any) -> list[Any]:
                 messages.append(
                     Warning(
                         f"hit_url of database {db.key!r} cannot be imported: {exc}",
+                        id="blastkit.W003",
+                    )
+                )
+        if db.hit_annotator:
+            try:
+                get_annotator(db.hit_annotator)
+            except ImportError as exc:
+                messages.append(
+                    Warning(
+                        f"hit_annotator of database {db.key!r} cannot be imported: {exc}",
                         id="blastkit.W003",
                     )
                 )

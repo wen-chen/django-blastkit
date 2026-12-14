@@ -56,6 +56,9 @@ DEFAULTS: dict[str, Any] = {
     },
     "CLIENT_IP_HEADER": None,  # e.g. "HTTP_X_FORWARDED_FOR", only behind a trusted proxy
     "API_ENABLED": True,  # JSON API (spec v0.3 section 5)
+    # hit_annotator (spec v0.3 section 8)
+    "MAX_EXTRA_COLUMNS": 5,
+    "ANNOTATOR_TIMEOUT": 10,
 }
 
 # Settings that must be positive whole numbers (check blastkit.E008).
@@ -72,6 +75,8 @@ POSITIVE_INT_SETTINGS = (
     "MAX_SUBJECTS",
     "MAX_SUBJECT_LENGTH",
     "MAX_DATABASES_PER_SEARCH",
+    "MAX_EXTRA_COLUMNS",
+    "ANNOTATOR_TIMEOUT",
 )
 
 JOB_BACKENDS = ("worker", "inline")

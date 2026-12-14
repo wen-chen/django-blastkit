@@ -12,6 +12,7 @@
         <th scope="col" class="text-end">{% translate "Identity" %}</th>
         <th scope="col" class="text-end">{% translate "Query cover" %}</th>
         <th scope="col" class="text-end">{% translate "Length" %}</th>
+        {% for column in report_columns %}<th scope="col"{% if column.type == "number" %} class="text-end"{% endif %}>{{ column.label }}</th>{% endfor %}
       </tr>
     </thead>
     <tbody>
@@ -26,6 +27,7 @@
         <td class="text-end">{{ hit.identity_percent|bk_percent }}</td>
         <td class="text-end">{{ hit|bk_query_cover:query|bk_percent:0 }}</td>
         <td class="text-end">{{ hit.length }}</td>
+        {% for cell in hit.extra_cells %}{% include "blastkit/includes/extra_cell.html" %}{% endfor %}
       </tr>
       {% endfor %}
     </tbody>
