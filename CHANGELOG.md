@@ -55,6 +55,15 @@ release may contain incompatible changes; they are listed under "Upgrade notes".
 - E-value colour classes with light and dark theme colours (`--bk-*` CSS variables), and
   SVG/PNG export buttons on every graphic.
 
+- Search page: sequences can be loaded from a file, by dropping it onto the sequence box
+  or with "Load from file" (read in the browser; files larger than twice
+  `MAX_TOTAL_LENGTH` plus 100 kB, compressed and binary files are refused). FASTQ is
+  converted to FASTA.
+- "Edit search" on the results and job pages opens the search form filled in with the
+  job's sequences, database, program and options (`?job=<id>`).
+- The search button stays at the bottom of the window while the form is longer than the
+  window.
+
 ### Changed
 
 - The result page renders at most `RESULT_TABLE_ROWS` (50) hit table rows and the

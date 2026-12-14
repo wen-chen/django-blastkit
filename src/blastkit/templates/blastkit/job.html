@@ -26,5 +26,6 @@
     {% for label, value in parameters %}<li class="list-inline-item"><span class="text-body-secondary">{{ label }}:</span> {{ value }}</li>{% endfor %}
     <li class="list-inline-item"><span class="text-body-secondary">{% translate "Queries" %}:</span> {{ job.query_count }} ({{ job.query_length }} {% translate "letters" %})</li>
   </ul>
+  <a class="btn btn-outline-secondary" href="{{ search_url }}?job={{ job.pk }}">{% translate "Edit search" %}</a>
   <a class="btn btn-outline-primary" href="{{ search_url }}">{% translate "New search" %}</a>
 </div>
