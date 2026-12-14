@@ -280,7 +280,8 @@ class Worker(threading.Thread):
                 self.processed += 1
                 continue
             self.stopping.wait(self.poll_interval)
-        connections.close_all()  # this thread's connections
+        if threading.current_thread() is self:
+            connections.close_all()  # this thread's own connections
 
     def cleanup(self) -> None:
         """Remove expired results once a day (``manage.py blastkit_cleanup``)."""
