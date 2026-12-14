@@ -77,3 +77,15 @@ def test_documented_colours_match_the_stylesheet():
         assert documented_light == value, name
         expected_dark = f"`{dark[name]}`" if name in dark else "(same)"
         assert documented_dark.strip() == expected_dark, name
+
+
+def test_documentation_images_exist_and_are_used():
+    docs = STATIC.parents[3] / "docs"
+    used = set()
+    for page in [*docs.glob("*.md"), docs.parent / "README.md"]:
+        for target in re.findall(r"!\[[^\]]*\]\(([^)\s]+)\)", page.read_text()):
+            if "/docs/images/" in target or target.startswith("images/"):
+                name = target.rsplit("/", 1)[1]
+                assert (docs / "images" / name).is_file(), f"{page.name}: {target}"
+                used.add(name)
+    assert used == {p.name for p in (docs / "images").iterdir()}

@@ -12,18 +12,31 @@ django-blastkit is for two kinds of users:
 - **Biological database developers** who run a Django site and want BLAST search that matches their site's look and links hits to their own record pages.
 - **Biologists** with a set of sequences who want a simple BLAST web server for their lab, set up by following a tutorial and editing one configuration file.
 
-## Features (0.1.0)
+![A django-blastkit results page: graphic summary of the hits, sidebar with queries and downloads](https://raw.githubusercontent.com/wen-chen/django-blastkit/main/docs/images/results.png)
+
+## Features
+
+**Search**
 
 - blastn (megablast, dc-megablast, blastn, blastn-short), blastp, blastx, tblastn and tblastx against databases declared in settings
-- FASTA or raw sequence input, with automatic nucleotide/protein detection and program suggestions
-- Background jobs with a stable result URL, via a built-in database-backed worker. No Celery, Redis or RabbitMQ needed.
-- Hit tables and alignments, with hits linked to your own pages through a simple `hit_url` setting
-- Downloads in tabular, XML, text and JSON formats
-- Overridable templates that use your site's base template; Bootstrap 5 markup, no jQuery
+- FASTA or raw sequence input, pasted or loaded from a file (FASTQ is converted), with automatic nucleotide/protein detection and program suggestions
+- "Edit search" to change one option and search again
+- Background jobs with a stable, shareable result URL, via a built-in database-backed worker. No Celery, Redis or RabbitMQ needed.
+
+**Results**
+
+- A graphic summary of each query's hits, coloured by e-value, and an HSP diagram for each hit
+- Hit tables that sort, filter and select; alignments wrapped to the window and coloured by residue
+- Length distributions and report statistics (e-value, identity, HSPs per hit, query coverage)
+- Downloads of full hit sequences, aligned regions and alignments (FASTA) for one hit, the selected hits, a query or all queries; tables (TSV, including a 26-column full table), XML, pairwise text and JSON
+- Fast with large results (hundreds of hits per query); usable without JavaScript; keyboard and screen reader friendly; dark mode and print styles; graphics export as SVG or PNG
+
+**For site developers**
+
+- Hits linked to your own pages through a simple `hit_url` setting
+- Overridable templates that use your site's base template; Bootstrap 5 markup and CSS variables for the colours; no JavaScript libraries or build step
 - Startup checks for the BLAST+ installation and database files, plus a database checking command
 - **Depends only on Django.** Requires a local NCBI BLAST+ installation.
-
-Later releases will add SequenceServer-style visualisations (0.2) and further BLAST-related tools (0.3).
 
 ## Quick start
 
@@ -61,6 +74,7 @@ The documentation for the latest release is at <https://www.biochen.org/django-b
 
 - [Installation in an existing Django site](https://www.biochen.org/django-blastkit/docs/installation/)
 - [Tutorial: a BLAST web server for your lab](https://www.biochen.org/django-blastkit/docs/tutorial-biologists/) (no Python needed)
+- [Reading the results page](https://www.biochen.org/django-blastkit/docs/results/): graphics, hit selection and downloads, with screenshots
 - [Settings reference](https://www.biochen.org/django-blastkit/docs/settings/)
 - [Customization: templates, hit links, styles](https://www.biochen.org/django-blastkit/docs/customization/)
 - [Deployment: worker service, cleanup](https://www.biochen.org/django-blastkit/docs/deployment/)

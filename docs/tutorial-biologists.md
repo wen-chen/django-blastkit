@@ -144,6 +144,12 @@ choose one with "Load from file"; FASTQ reads are converted to FASTA. The file i
 your browser and is not uploaded as a file. On the results page, "Edit search" opens the
 form again with the same sequences and options, so you can change one and search again.
 
+![A results page: each row of the graphic summary is one hit, coloured by e-value](images/results.png)
+
+The results page shows where each hit matches your sequence, a table of hits you can
+sort, filter and select, the alignments, and downloads of the hit sequences.
+[Reading the results page](results.md) explains each part.
+
 Stop the server with Ctrl+C.
 
 ## 7. Next steps
