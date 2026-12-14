@@ -13,6 +13,11 @@ release may contain incompatible changes; they are listed under "Upgrade notes".
   folder, with no Django project: databases are found automatically, `--build` builds
   databases for FASTA files, and searches run in a background thread. It listens on
   127.0.0.1 unless `--host` is given. See the new page "A BLAST server with one command".
+- Rate limits: one client (IP address) may submit at most 10 searches a minute and 500 a
+  day, and have at most 3 searches waiting or running (`RATE_LIMIT`). Refused searches
+  get a message on the search page (HTTP 429). Behind a reverse proxy, set
+  `CLIENT_IP_HEADER`. Addresses are not stored: jobs keep a keyed hash in the new field
+  `Job.client`.
 - `django-blastkit makedb` and `manage.py blastkit_makedb` build a BLAST database from a
   FASTA file (also `.gz`): the sequence type is detected, and `-parse_seqids` is used when
   the IDs allow it (otherwise the reason is shown). They print the settings entry for the
@@ -26,6 +31,10 @@ release may contain incompatible changes; they are listed under "Upgrade notes".
 
 ### Upgrade notes
 
+- Run `python manage.py migrate` (new field `Job.client`).
+- Rate limits are on by default. Behind a reverse proxy, all users share the proxy's
+  address until you set `CLIENT_IP_HEADER` (see the deployment guide); to keep the old
+  behaviour, set `"RATE_LIMIT": None`.
 - Sites that override `blastkit/result.html` should add the new
   `<details class="bk-part" data-bk-section="chord" hidden>` part (with a
   `<div data-bk-chord>` inside) after the statistics part to show the chord diagram.

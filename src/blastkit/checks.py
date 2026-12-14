@@ -9,7 +9,7 @@ from django.conf import settings as django_settings
 from django.core.checks import Error, Warning, register
 
 from . import runner
-from .conf import JOB_BACKENDS, POSITIVE_INT_SETTINGS, settings
+from .conf import DEFAULTS, JOB_BACKENDS, POSITIVE_INT_SETTINGS, settings
 from .databases import DATABASE_TYPES, Database, DatabaseConfigError
 from .links import get_callable
 
@@ -175,9 +175,56 @@ def check_settings(app_configs: Any = None, **kwargs: Any) -> list[Any]:
                     id="blastkit.E008",
                 )
             )
+    messages.extend(_rate_limit_errors())
     unknown = settings.unknown_keys()
     if unknown:
         messages.append(
             Warning(f"Unknown BLASTKIT settings: {', '.join(unknown)}.", id="blastkit.W004")
         )
     return messages
+
+
+def _rate_limit_errors() -> list[Any]:
+    errors: list[Any] = []
+    limits = settings.RATE_LIMIT
+    known = DEFAULTS["RATE_LIMIT"]
+    if not isinstance(limits, dict):
+        return [
+            Error(
+                f'BLASTKIT["RATE_LIMIT"] is {limits!r}; expected a dictionary or None.',
+                id="blastkit.E009",
+            )
+        ]
+    unknown = sorted(set(limits) - set(known))
+    if unknown:
+        errors.append(
+            Error(
+                f'Unknown keys in BLASTKIT["RATE_LIMIT"]: {", ".join(unknown)}.',
+                hint=f"Expected: {', '.join(known)}.",
+                id="blastkit.E009",
+            )
+        )
+    for name in known:
+        value = limits[name]
+        if value is not None and (
+            isinstance(value, bool) or not isinstance(value, int) or value < 1
+        ):
+            errors.append(
+                Error(
+                    f'BLASTKIT["RATE_LIMIT"]["{name}"] is {value!r}; it must be a positive '
+                    "whole number, or None for no limit.",
+                    id="blastkit.E009",
+                )
+            )
+    header = settings.CLIENT_IP_HEADER
+    if header is not None and (
+        not isinstance(header, str) or not header.isupper() or "-" in header
+    ):
+        errors.append(
+            Error(
+                f'BLASTKIT["CLIENT_IP_HEADER"] is {header!r}; expected a request.META key such as '
+                '"HTTP_X_FORWARDED_FOR" or "HTTP_X_REAL_IP".',
+                id="blastkit.E010",
+            )
+        )
+    return errors

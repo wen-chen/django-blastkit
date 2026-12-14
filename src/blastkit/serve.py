@@ -235,6 +235,7 @@ def django_settings(
             "TIMEOUT": timeout,
             "BASE_TEMPLATE": "blastkit/serve/base.html",
             "LOAD_BOOTSTRAP": True,
+            "RATE_LIMIT": None,  # one computer or a lab network
         },
         "BLASTKIT_SERVE": {
             "title": title,

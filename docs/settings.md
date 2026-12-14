@@ -58,6 +58,40 @@ All of these must be positive whole numbers (`blastkit.E008`).
 | `MAX_QUERY_LENGTH` | `100_000` | Maximum length of each sequence. |
 | `MAX_TOTAL_LENGTH` | `1_000_000` | Maximum total length of all sequences. The search page also refuses to load files larger than twice this many bytes plus 100 kB. |
 
+## Rate limits
+
+Limits on how many searches one client (IP address) may submit. They apply to the search
+page and protect a public server from being flooded; a refused search shows a message
+and keeps the form filled in (HTTP status 429).
+
+```python
+BLASTKIT = {
+    "RATE_LIMIT": {
+        "SUBMISSIONS_PER_MINUTE": 10,
+        "SUBMISSIONS_PER_DAY": 500,
+        "QUEUED_PER_CLIENT": 3,
+    },
+}
+```
+
+| Key | Default | Description |
+|---|---|---|
+| `SUBMISSIONS_PER_MINUTE` | `10` | Searches one client may submit within a minute. |
+| `SUBMISSIONS_PER_DAY` | `500` | Searches one client may submit within 24 hours. |
+| `QUEUED_PER_CLIENT` | `3` | Searches of one client that may wait or run at the same time. |
+
+A key you leave out keeps its default; `None` turns that limit off, and
+`"RATE_LIMIT": None` turns all of them off. `django-blastkit serve` has no limits.
+
+| Setting | Default | Description |
+|---|---|---|
+| `CLIENT_IP_HEADER` | `None` | The `request.META` key that holds the client's address when the site runs behind a reverse proxy, such as `"HTTP_X_FORWARDED_FOR"` or `"HTTP_X_REAL_IP"` (the first address in the header is used). Set it only if your proxy sets this header; otherwise clients could send it themselves to avoid the limits. `None`: use `REMOTE_ADDR`. |
+
+blastkit does not store IP addresses: each job keeps a keyed hash of the address
+(`Job.client`, made with your `SECRET_KEY`). An IPv6 address counts as its /64 network,
+which usually belongs to one household or computer. The counts are taken from the jobs
+table, so the limits hold for any number of web server processes and need no cache.
+
 ## Search options offered to users
 
 | Key | Default |
@@ -142,6 +176,8 @@ refused with a message asking the user to run the search again.
 | `blastkit.E006` | `JOB_BACKEND` is not `"worker"` or `"inline"`. |
 | `blastkit.E007` | `DEFAULT_PRESET` or `DEFAULT_WORD_SIZE` is invalid. |
 | `blastkit.E008` | A result page setting (`RESULT_TABLE_ROWS`, `MAX_RESULT_BYTES`, ...) is not a positive whole number. |
+| `blastkit.E009` | `RATE_LIMIT` is not a dictionary or `None`, has unknown keys, or a value that is not a positive whole number or `None`. |
+| `blastkit.E010` | `CLIENT_IP_HEADER` is not a `request.META` key such as `"HTTP_X_FORWARDED_FOR"`. |
 | `blastkit.W001` | BLAST+ is older than 2.12.0. |
 | `blastkit.W002` | Inline backend with `TIMEOUT` above 25 seconds. |
 | `blastkit.W003` | A `hit_url` function cannot be imported. |

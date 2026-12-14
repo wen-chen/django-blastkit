@@ -46,8 +46,13 @@ def worker_name(prefix: str = "") -> str:
 # -- submit ------------------------------------------------------------------------
 
 
-def submit(parsed: ParsedQueries, parameters: SearchParameters, database: Database) -> Job:
-    """Create a queued job and write its query file. Runs it now with the inline backend."""
+def submit(
+    parsed: ParsedQueries, parameters: SearchParameters, database: Database, *, client: str = ""
+) -> Job:
+    """Create a queued job and write its query file. Runs it now with the inline backend.
+
+    *client* identifies the submitter for the rate limits (``ratelimit.client_id``).
+    """
     parameters = parameters.validate()
     job = Job(
         program=parameters.program,
@@ -59,6 +64,7 @@ def submit(parsed: ParsedQueries, parameters: SearchParameters, database: Databa
         renamed_queries=[list(pair) for pair in parsed.renamed],
         query_count=len(parsed.queries),
         query_length=parsed.total_length,
+        client=client,
     )
     job.directory.mkdir(parents=True, exist_ok=False)
     job.query_path.write_text(parsed.to_fasta(), encoding="utf-8")
