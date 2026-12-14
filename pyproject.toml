@@ -70,6 +70,8 @@ addopts = "--strict-markers"
 [tool.coverage.run]
 source = ["blastkit"]
 branch = true
+# Measure the command-line tests that start `python -m blastkit.cli` (tests/test_serve.py).
+patch = ["subprocess"]
 
 [tool.coverage.report]
 show_missing = true

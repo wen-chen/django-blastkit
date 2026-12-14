@@ -40,6 +40,20 @@ django-blastkit is for two kinds of users:
 
 ## Quick start
 
+### Without a Django project
+
+With [BLAST+](https://www.biochen.org/django-blastkit/docs/tutorial-biologists/) and
+[uv](https://docs.astral.sh/uv/) installed, serve a folder of BLAST databases (or FASTA
+files) with one command:
+
+```bash
+uvx django-blastkit serve ./dbs/ --build
+```
+
+See [A BLAST server with one command](https://www.biochen.org/django-blastkit/docs/serve/).
+
+### In a Django site
+
 ```bash
 uv add django-blastkit        # or: pip install django-blastkit
 ```
@@ -73,6 +87,7 @@ python manage.py blastkit_worker    # runs queued searches (or set "JOB_BACKEND"
 The documentation for the latest release is at <https://www.biochen.org/django-blastkit/docs/>:
 
 - [Installation in an existing Django site](https://www.biochen.org/django-blastkit/docs/installation/)
+- [A BLAST server with one command](https://www.biochen.org/django-blastkit/docs/serve/): `django-blastkit serve`, `django-blastkit makedb`
 - [Tutorial: a BLAST web server for your lab](https://www.biochen.org/django-blastkit/docs/tutorial-biologists/) (no Python needed)
 - [Reading the results page](https://www.biochen.org/django-blastkit/docs/results/): graphics, hit selection and downloads, with screenshots
 - [Settings reference](https://www.biochen.org/django-blastkit/docs/settings/)

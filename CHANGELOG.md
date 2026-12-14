@@ -9,6 +9,10 @@ release may contain incompatible changes; they are listed under "Upgrade notes".
 
 ### Added
 
+- `django-blastkit serve FOLDER` runs a BLAST web server for the BLAST databases in a
+  folder, with no Django project: databases are found automatically, `--build` builds
+  databases for FASTA files, and searches run in a background thread. It listens on
+  127.0.0.1 unless `--host` is given. See the new page "A BLAST server with one command".
 - `django-blastkit makedb` and `manage.py blastkit_makedb` build a BLAST database from a
   FASTA file (also `.gz`): the sequence type is detected, and `-parse_seqids` is used when
   the IDs allow it (otherwise the reason is shown). They print the settings entry for the

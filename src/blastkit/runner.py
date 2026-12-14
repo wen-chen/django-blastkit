@@ -321,6 +321,39 @@ _INFO_COUNT_RE = re.compile(r"([\d,]+)\s+sequences;\s+([\d,]+)\s+total")
 _INFO_VERSION_RE = re.compile(r"BLASTDB Version:\s*(\d+)")
 
 
+@dataclass(frozen=True)
+class ListedDatabase:
+    path: Path
+    type: str  # "nucleotide" or "protein"
+    title: str
+    sequences: int
+    letters: int
+
+
+def list_databases(directory: Path, *, timeout: float = 120) -> list[ListedDatabase]:
+    """All BLAST databases below *directory* (``blastdbcmd -list -recursive``)."""
+    command = [
+        executable("blastdbcmd"),
+        "-list",
+        str(directory),
+        "-recursive",
+        "-list_outfmt",
+        "%f\t%p\t%t\t%n\t%l",
+    ]
+    result = _check(_run(command, timeout), "blastdbcmd")
+    found = []
+    for line in result.stdout.splitlines():
+        parts = line.split("\t")
+        if len(parts) != 5 or parts[1] not in ("Nucleotide", "Protein"):
+            continue
+        try:
+            sequences, letters = int(parts[3]), int(parts[4])
+        except ValueError:
+            continue
+        found.append(ListedDatabase(Path(parts[0]), parts[1].lower(), parts[2], sequences, letters))
+    return found
+
+
 def makeblastdb(
     fasta: Path,
     out: Path,

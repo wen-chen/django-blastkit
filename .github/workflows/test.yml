@@ -22,6 +22,7 @@ defaults:
 jobs:
   lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 20  # a hung test must not block for hours
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
@@ -30,6 +31,7 @@ jobs:
 
   js:
     runs-on: ubuntu-latest
+    timeout-minutes: 20  # a hung test must not block for hours
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -39,6 +41,7 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20  # a hung test must not block for hours
     strategy:
       fail-fast: false
       matrix:
@@ -82,6 +85,7 @@ jobs:
 
   postgres:
     runs-on: ubuntu-latest
+    timeout-minutes: 20  # a hung test must not block for hours
     services:
       postgres:
         image: postgres:17
