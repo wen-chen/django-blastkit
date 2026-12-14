@@ -17,7 +17,7 @@ from django.utils.translation import ngettext
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
 
-from . import downloads, jobs, ratelimit, runner, viewdata
+from . import annotate, downloads, jobs, ratelimit, runner, viewdata
 from .conf import settings
 from .databases import get_database, load_databases
 from .forms import SUBJECT_CHOICE, SearchForm, evalue_label
@@ -190,8 +190,11 @@ def job(request, job_id):
             context["too_large"] = True
             return render_page(request, "blastkit/result.html", context)
         mode, reason = _sequence_mode(job)
+        report = jobs.load_report(job)
+        stored = annotate.stored(viewdata.view_dir(job)) if interactive else None
         context.update(
-            report=jobs.load_report(job),
+            report=report,
+            report_columns=annotate.apply(report, stored),
             sequence_mode=mode,
             sequence_reason=reason,
             table_rows=settings.RESULT_TABLE_ROWS,

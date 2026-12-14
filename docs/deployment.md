@@ -110,7 +110,9 @@ Delete jobs older than `RESULT_RETENTION_DAYS` once a day, with cron:
 0 4 * * * cd /srv/mysite && .venv/bin/python manage.py blastkit_cleanup
 ```
 
-`blastkit_cleanup --dry-run -v 2` lists what would be deleted.
+`blastkit_cleanup --dry-run -v 2` lists what would be deleted. If your databases have a
+`hit_annotator` and its data changed, `blastkit_cleanup --refresh-views` also prepares
+the remaining results again, so they show the new values.
 
 ## 5. Checking the setup
 

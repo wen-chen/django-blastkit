@@ -47,6 +47,8 @@ can be found, that every database exists, and that the configuration is valid.
 | `MAX_DOWNLOAD_SEQUENCES` | `5000` | Most sequences in one download. |
 | `SEQUENCE_TIMEOUT` | `30` | Maximum run time of `blastdbcmd`, in seconds. |
 | `SEQUENCE_VIEW_MAX_LENGTH` | `10_000` | Longer hit sequences are offered as a download instead of being shown on the page. |
+| `MAX_EXTRA_COLUMNS` | `5` | Most columns a database's `hit_annotator` may add; further columns are left out. |
+| `ANNOTATOR_TIMEOUT` | `10` | Seconds a `hit_annotator` may take; after that the result is shown without its columns. |
 
 All of these must be positive whole numbers (`blastkit.E008`).
 
@@ -146,6 +148,7 @@ Each entry of `DATABASES` is a dictionary:
 | `type` | yes | `"nucleotide"` or `"protein"`. |
 | `description` | no | Text shown under the database menu. |
 | `hit_url` | no | Link for each hit: a format string or the dotted path of a function. See [customization.md](customization.md#linking-hits-to-your-pages). |
+| `hit_annotator` | no | Extra columns and links for the hits: a function or its dotted path. See [customization.md](customization.md#adding-columns-and-links-to-hits). |
 | `example` | no | Example query for the "Use example" button: a FASTA file path or the sequence text. |
 | `default` | no | `True` to pre-select this database (at most one per type). |
 | `sequences` | no | `"auto"` (the default) offers the full hit sequences for download when the database allows it; `False` never offers them, for example when the data may not be redistributed. Aligned regions and alignments are always offered. |
@@ -184,5 +187,5 @@ refused with a message asking the user to run the search again.
 | `blastkit.E010` | `CLIENT_IP_HEADER` is not a `request.META` key such as `"HTTP_X_FORWARDED_FOR"`. |
 | `blastkit.W001` | BLAST+ is older than 2.12.0. |
 | `blastkit.W002` | Inline backend with `TIMEOUT` above 25 seconds. |
-| `blastkit.W003` | A `hit_url` function cannot be imported. |
+| `blastkit.W003` | A `hit_url` or `hit_annotator` function cannot be imported. |
 | `blastkit.W004` | Unknown keys in `BLASTKIT` (probably a typo). |

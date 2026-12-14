@@ -82,6 +82,9 @@ same gene, matched exon by exon.
 - Click a hit's **number** to jump to its alignment. The **ID** links to the hit's own
   page when the site has set this up (for example a ZFLNC transcript page or the NCBI
   record).
+- Some sites add **their own columns**, such as a gene name or an expression value, and
+  links to a genome browser next to each HSP. Number columns can be sorted, and the text
+  filter also searches these columns. They are included in the full table download.
 
 Long tables stay fast: only the rows near the window are drawn as you scroll.
 

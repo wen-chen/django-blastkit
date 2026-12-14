@@ -130,6 +130,33 @@ export function databaseTitles(data) {
   return list.length > 1 ? new Map(list.map((db) => [db.key, db.title])) : null;
 }
 
+/** Pure. The extra columns of a hit_annotator (report.json `columns`); may be empty. */
+export function extraColumns(data) {
+  return (data && Array.isArray(data.columns) && data.columns) || [];
+}
+
+/** Pure. A number as the server shows it: whole numbers as is, else 6 significant digits. */
+export function formatNumber(value) {
+  if (Number.isInteger(value) && Math.abs(value) < 1e15) return String(value);
+  const exponent = Math.floor(Math.log10(Math.abs(value)));
+  if (exponent < -4 || exponent >= 6) {
+    return value
+      .toExponential(5)
+      .replace(/\.?0+e/, "e")
+      .replace(/e([+-])(\d)$/, "e$10$2");
+  }
+  return String(Number(value.toPrecision(6)));
+}
+
+/** Pure. Text and link of a hit's value in an extra column: {text, url}. */
+export function extraCell(column, hit) {
+  const value = hit.extra ? hit.extra[column.key] : undefined;
+  if (value === undefined || value === null) return { text: "", url: null };
+  if (column.type === "link") return { text: String(value.text || value.url), url: value.url };
+  if (column.type === "number") return { text: formatNumber(value), url: null };
+  return { text: String(value), url: null };
+}
+
 /** Add `summary` to every hit and `hitCount` to every query; returns the report. */
 export function indexReport(data) {
   for (const query of data.queries) {

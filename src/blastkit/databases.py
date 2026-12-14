@@ -24,7 +24,10 @@ DATABASE_TYPES = (NUCLEOTIDE, PROTEIN)
 KEY_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 
 _REQUIRED = ("key", "title", "path", "type")
-_ALLOWED = (*_REQUIRED, "description", "hit_url", "example", "default", "sequences")
+_ALLOWED = (
+    *_REQUIRED,
+    *("description", "hit_url", "hit_annotator", "example", "default", "sequences"),
+)
 SEQUENCES_AUTO = "auto"
 
 
@@ -43,6 +46,7 @@ class Database:
     example: Any = None
     default: bool = False
     sequences: str | bool = SEQUENCES_AUTO  # "auto", or False: no full sequence downloads
+    hit_annotator: Any = None  # spec v0.3 section 8
     extra: dict = field(default_factory=dict, compare=False, repr=False)
 
     @classmethod
@@ -84,6 +88,7 @@ class Database:
             example=config.get("example"),
             default=bool(config.get("default", False)),
             sequences=sequences,
+            hit_annotator=config.get("hit_annotator"),
         )
 
     # -- files -----------------------------------------------------------------

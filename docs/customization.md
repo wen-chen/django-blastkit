@@ -73,6 +73,132 @@ returns a URL or `None`. Useful hit attributes: `id`, `title`, `title_words`,
 logged and the hit is shown without a link. Only relative URLs and `http(s)` URLs are
 used.
 
+## Adding columns and links to hits
+
+A database can name a `hit_annotator`: a function that adds your own information to its
+hits, such as a gene name, an expression value, a link to your page, or links to a genome
+browser for each HSP.
+
+```python
+"hit_annotator": "mysite.blast.annotate",  # or the function itself
+```
+
+The function is called once per search and database, with all its hits, when the result
+is prepared (in the worker). It can look everything up in one database query:
+
+```python
+# mysite/blast.py
+from blastkit.annotate import Annotations
+
+from .models import Transcript
+
+
+def annotate(hits, database):
+    ids = {hit.id for hit in hits}
+    transcripts = Transcript.objects.filter(transcript_id__in=ids)
+    return Annotations(
+        columns=[
+            {"key": "gene", "label": "Gene", "type": "text"},
+            {"key": "tpm", "label": "Max TPM", "type": "number"},
+            {"key": "page", "label": "Details", "type": "link"},
+        ],
+        hits={
+            t.transcript_id: {
+                "gene": t.gene_name,
+                "tpm": t.max_tpm,
+                "page": {"text": "Transcript page", "url": f"/transcript/{t.transcript_id}/"},
+            }
+            for t in transcripts
+        },
+    )
+```
+
+**What the function receives**: a list of `blastkit.annotate.HitInfo`, one per hit of
+each query (the same sequence can be a hit of several queries), and the
+`blastkit.databases.Database`.
+
+| `HitInfo` | Meaning |
+|---|---|
+| `ref` | `"<query index>.<hit number>"`, unique within the search, e.g. `"0.3"` |
+| `query_id` | ID of the query |
+| `id`, `accession`, `title`, `length` | The hit sequence, as for `hit_url` |
+| `hsps` | The HSPs, a tuple of `HspInfo` |
+
+| `HspInfo` | Meaning |
+|---|---|
+| `hit_start`, `hit_end` | Region on the hit sequence, `hit_start <= hit_end` (1-based, inclusive) |
+| `hit_from`, `hit_to` | The same as BLAST reports it: on the minus strand `hit_from > hit_to` |
+| `strand` | `"+"` or `"-"` on the hit (nucleotide databases), `""` for protein databases |
+| `query_from`, `query_to`, `evalue`, `bit_score` | As in the alignment |
+
+**What it returns**: `blastkit.annotate.Annotations`, or a dict with the same keys:
+
+- `columns`: the extra columns, at most `MAX_EXTRA_COLUMNS` (5). `key` may contain letters,
+  digits, `_` and `-`; `type` is `"text"` (the default), `"number"` (sortable, shown
+  with up to six significant digits) or `"link"` (a value `{"text": ..., "url": ...}`).
+- `hits`: the values of each hit, by hit `id`. Hits without values get empty cells.
+- `hsp_links`: links shown next to each HSP's score, by hit `ref` (or `id`): one list
+  per HSP, in the order of `hsps`, of at most 5 `{"text": ..., "url": ...}`.
+
+The columns appear in the hit table (filtered by the text box like the description), in
+the alignment cards and in the full table download (TSV, where links are written as
+their URL). Text is always escaped; only relative and `http(s)` URLs are used, others
+are dropped. If the function raises, or takes longer than `ANNOTATOR_TIMEOUT` (10)
+seconds, the error is logged and the result is shown without extra columns. The function
+runs in a thread of its own; database connections it opens are closed afterwards.
+
+The values are stored with the result. Results of searches run before you change your
+data keep the old values; `python manage.py blastkit_cleanup --refresh-views` prepares
+all results again. Results are also prepared again, the next time they are viewed, when a
+database gets a different `hit_annotator` (or `hit_url`).
+
+### Genome browser links
+
+For a database of genome sequences (chromosomes or scaffolds as the sequence IDs), link
+each HSP to its region in a genome browser:
+
+```python
+from urllib.parse import urlencode
+
+from blastkit.annotate import Annotations
+
+
+def jbrowse(seqid, hsp):
+    # JBrowse 2 web: your own installation, and the assembly name in its config
+    query = {"assembly": "GRCz11", "loc": f"{seqid}:{hsp.hit_start}..{hsp.hit_end}"}
+    return "https://jbrowse.example.org/?" + urlencode(query)
+
+
+def ucsc(seqid, hsp):
+    query = {"db": "danRer11", "position": f"{seqid}:{hsp.hit_start}-{hsp.hit_end}"}
+    return "https://genome.ucsc.edu/cgi-bin/hgTracks?" + urlencode(query)
+
+
+def igv(seqid, hsp):
+    # igv.js web app; the IGV desktop application listens on http://localhost:60151/goto
+    query = {"genome": "danRer11", "locus": f"{seqid}:{hsp.hit_start}-{hsp.hit_end}"}
+    return "https://igv.org/app/?" + urlencode(query)
+
+
+def genome_links(hits, database):
+    return Annotations(
+        hsp_links={
+            hit.ref: [
+                [
+                    {"text": "JBrowse", "url": jbrowse(hit.id, hsp)},
+                    {"text": "UCSC", "url": ucsc(hit.id, hsp)},
+                    {"text": "IGV", "url": igv(hit.id, hsp)},
+                ]
+                for hsp in hit.hsps
+            ]
+            for hit in hits
+        }
+    )
+```
+
+The sequence IDs of the BLAST database must match the browser's names (for example
+`chr1` for UCSC); map them in the function if they differ.
+
 ## Overriding templates
 
 Copy any of these into a `templates/blastkit/` directory of your project and edit it:

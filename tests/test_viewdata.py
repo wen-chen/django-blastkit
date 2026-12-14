@@ -86,7 +86,9 @@ class TestPrepare:
         assert data["database"] == {"key": "nucl", "type": "nucleotide"}
         assert data["databases"] == [{"key": "nucl", "title": "Synthetic transcripts"}]
         assert data["queries"][0]["hits"][0]["db"] == "nucl"
+        assert data["columns"] == []
         assert set(data) == {
+            "columns",
             "databases",
             "format",
             "job",

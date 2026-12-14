@@ -52,6 +52,7 @@ class Hsp:
     query_frame: int | None = None
     hit_frame: int | None = None
     program: str = ""
+    links: list[dict[str, str]] = field(default_factory=list)  # from a hit_annotator
 
     @classmethod
     def from_json(cls, data: dict[str, Any], program: str = "") -> Hsp:
@@ -182,6 +183,7 @@ class Hit:
     db_key: str = ""
     url: str | None = None
     db_title: str = ""  # set for searches in several databases
+    extra_cells: list[dict[str, Any]] = field(default_factory=list)  # from a hit_annotator
 
     @classmethod
     def from_json(cls, data: dict[str, Any], program: str = "", db_key: str = "") -> Hit:
