@@ -1,6 +1,7 @@
 // Hit table: sorting, filtering, selection, windowing (spec v0.2 section 10).
 // The functions marked "pure" do not touch the DOM and are tested in Node.js.
 
+import { databaseTitles } from "./data.js";
 import { formatEvalue } from "./scale.js";
 
 /** Rows beyond which only the rows near the viewport are rendered. */
@@ -135,6 +136,7 @@ export class HitTable {
     this.filter = {};
     this.shown = query.hits;
     this.id = `bk-t${(uid += 1)}`;
+    this.dbTitles = databaseTitles(data);
     const wrapper = section.querySelector("[data-bk-table]");
     if (!wrapper) return;
     section
@@ -240,7 +242,9 @@ export class HitTable {
       );
     });
     this.headers = new Map();
-    const ths = COLUMNS.map((col) => {
+    const columns = this.dbTitles ? [...COLUMNS] : COLUMNS;
+    if (this.dbTitles) columns.splice(2, 0, { key: "db", label: "Database" });
+    const ths = columns.map((col) => {
       const text = col.label || SORT_COLUMNS[col.sort].label;
       const th = h("th", { scope: "col", class: col.end ? "text-end" : null });
       if (col.sort) {
@@ -290,6 +294,7 @@ export class HitTable {
       h("td", { class: "bk-select-col" }, checkbox),
       h("td", {}, numLink),
       h("td", { class: "font-monospace text-nowrap" }, id),
+      this.dbTitles ? h("td", { class: "text-nowrap" }, this.dbTitles.get(hit.db) || hit.db) : null,
       h("td", { class: "bk-description", title: hit.description }, hit.description),
       h("td", { class: "text-end" }, t.score),
       h("td", { class: "text-end text-nowrap" }, t.evalue),

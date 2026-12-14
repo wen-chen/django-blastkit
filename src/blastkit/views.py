@@ -97,6 +97,7 @@ def _edit_initial(job: Job) -> dict:
     initial = {
         "sequence": job.query_path.read_text(encoding="utf-8"),
         "database": job.database_key or SUBJECT_CHOICE,
+        "extra_databases": job.keys[1:],
         "program": job.program,
         "task": job.task,
         "low_complexity": low_complexity,
@@ -128,7 +129,7 @@ def search(request):
                 job = jobs.submit(
                     form.parsed,
                     form.parameters,
-                    form.database,
+                    form.selected_databases or None,
                     client=client,
                     subjects=form.subjects if form.is_subject_search else None,
                 )
@@ -159,7 +160,7 @@ def search(request):
             "edit_database_missing": bool(
                 edit_job
                 and not edit_job.is_subject_search
-                and not any(db.key == edit_job.database_key for db in databases)
+                and not set(edit_job.keys) <= {db.key for db in databases}
             ),
         },
         status=429 if limited else 200,
@@ -176,6 +177,8 @@ def job(request, job_id):
     context = {"job": job, "database": _database_title(job), "parameters": _parameters(job)}
     if job.status == Job.Status.DONE:
         context["download_formats"] = list(runner.DOWNLOAD_FORMATS)
+        if job.is_multi_database:
+            context["report_databases"] = _database_titles(job)
         context["share_url"] = request.build_absolute_uri(reverse("blastkit:job", args=[job.pk]))
         try:
             interactive = viewdata.ensure(job)
@@ -205,11 +208,19 @@ def _sequence_mode(job: Job) -> tuple[str, str]:
     """Whether full hit sequences can be downloaded for *job*, and why not."""
     if job.is_subject_search:
         return downloads.SUBJECT, ""
-    database = get_database(job.database_key)
+    if job.is_multi_database:
+        modes = [_database_sequence_mode(job, key) for key in job.keys]
+        available = [mode for mode, _reason in modes if mode != downloads.NONE]
+        return (available[0], "") if available else modes[0]
+    return _database_sequence_mode(job, job.database_key)
+
+
+def _database_sequence_mode(job: Job, key: str) -> tuple[str, str]:
+    database = get_database(key)
     if (
         database is None
         or not database.exists()
-        or database.fingerprint() != job.database_fingerprint
+        or database.fingerprint() != job.fingerprint_of(key)
     ):
         return downloads.NONE, _(
             "The database has changed since this search was run, so full sequences are no "
@@ -230,6 +241,7 @@ def _result_page_data(job: Job, mode: str, reason: str) -> dict:
         "program": job.program,
         "query_type": job.query_type,
         "database": {"key": job.database_key, "title": _database_title(job)},
+        "databases": [{"key": key, "title": title} for key, title in _database_titles(job)],
         "evalue_choices": [[v, evalue_label(v)] for v in settings.EVALUE_CHOICES],
         "sequences": {
             "mode": mode,
@@ -360,8 +372,9 @@ def download(request, job_id, fmt):
     if fmt not in runner.DOWNLOAD_FORMATS:
         raise Http404
     job = _get_job(job_id)
+    database = request.GET.get("db") or None
     try:
-        path = jobs.output_file(job, fmt)
+        path = jobs.output_file(job, fmt, database)
     except jobs.JobError as exc:
         return render_page(
             request,
@@ -371,7 +384,8 @@ def download(request, job_id, fmt):
         )
     _outfmt, extension, content_type = runner.DOWNLOAD_FORMATS[fmt]
     kind, _dot, suffix = extension.rpartition(".")  # "full.tsv" -> "-full.tsv"
-    filename = f"blast-{job.program}-{str(job.pk)[:8]}{'-' + kind if kind else ''}.{suffix}"
+    part = f"-{database}" if job.is_multi_database and database in job.keys else ""
+    filename = f"blast-{job.program}-{str(job.pk)[:8]}{part}{'-' + kind if kind else ''}.{suffix}"
     response = FileResponse(
         path.open("rb"), as_attachment=True, filename=filename, content_type=content_type
     )
@@ -476,10 +490,12 @@ def _database_title(job: Job) -> str:
             "Sequences entered by the user (%(count)d)",
             job.subject_count,
         ) % {"count": job.subject_count}
-    for db in load_databases():
-        if db.key == job.database_key:
-            return db.title
-    return job.database_key
+    return ", ".join(title for _key, title in _database_titles(job))
+
+
+def _database_titles(job: Job) -> list[tuple[str, str]]:
+    titles = {db.key: db.title for db in load_databases()}
+    return [(key, titles.get(key, key)) for key in job.keys]
 
 
 def _parameters(job: Job) -> list[tuple[str, str]]:

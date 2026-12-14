@@ -36,6 +36,21 @@
       <div class="col-md-6">
         {% include "blastkit/includes/field.html" with field=form.database wrapper_class="mb-0" %}
         <div class="form-text" data-bk-db-description></div>
+        {% if databases|length > 1 %}
+        <details class="mt-2 bk-extra-databases" data-bk-extra-databases{% if form.extra_databases.value or form.extra_databases.errors %} open{% endif %}>
+          <summary class="small">{% translate "Also search other databases" %}</summary>
+          <div class="mt-1">
+            {% for choice in form.extra_databases %}
+            <div class="form-check" data-bk-extra-database="{{ choice.data.value }}">
+              {{ choice.tag }}
+              <label class="form-check-label" for="{{ choice.id_for_label }}">{{ choice.choice_label }}</label>
+            </div>
+            {% endfor %}
+            <div class="form-text">{{ form.extra_databases.help_text }}</div>
+            {% for error in form.extra_databases.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+          </div>
+        </details>
+        {% endif %}
       </div>
       <div class="col-md-6">
         {% include "blastkit/includes/field.html" with field=form.program wrapper_class="mb-0" %}

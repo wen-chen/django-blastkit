@@ -81,6 +81,8 @@ test("tooltips", () => {
   assert.equal(lines.at(-1), "Minus strand");
   assert.equal(hspTooltip(h, 1, "tblastx").at(-1), "Frame −2/+1");
   assert.deepEqual(rowTooltip({ num: 1, id: "x", description: "" }), ["1. x"]);
+  const titles = new Map([["a", "Genome A"]]);
+  assert.deepEqual(rowTooltip({ num: 2, id: "y", description: "d", db: "a" }, titles), ["2. y", "d", "Database: Genome A"]);
 });
 
 test("hitmapLayout: same direction is a band, opposite directions cross", () => {

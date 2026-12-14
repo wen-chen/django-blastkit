@@ -13,6 +13,7 @@ from contextlib import suppress
 from dataclasses import replace
 from functools import wraps
 from typing import Any
+from urllib.parse import quote
 
 from django.http import JsonResponse
 from django.urls import reverse
@@ -34,6 +35,7 @@ BODY_OVERHEAD = 100_000  # bytes allowed in a request body beyond the sequence t
 FIELDS = (
     "sequence",
     "database",
+    "databases",
     "subject",
     "program",
     "task",
@@ -170,15 +172,23 @@ def read_body(request) -> dict[str, Any]:
     return data
 
 
-def form_data(data: dict[str, Any]) -> dict[str, str]:
+def form_data(data: dict[str, Any]) -> dict[str, Any]:
     """Turn a JSON submission into the values the search form would post."""
     unknown = sorted(set(data) - set(FIELDS))
     if unknown:
         raise BadRequest(_("Unknown fields: %(names)s.") % {"names": ", ".join(unknown)})
-    values: dict[str, str] = {}
+    values: dict[str, Any] = {}
     wrong = []
     for name, value in data.items():
         if value is None:
+            continue
+        if name == "databases":
+            if (
+                not isinstance(value, list)
+                or not value
+                or not all(isinstance(key, str) for key in value)
+            ):
+                wrong.append(name)
             continue
         if name == "low_complexity":
             if not isinstance(value, bool):
@@ -197,6 +207,13 @@ def form_data(data: dict[str, Any]) -> dict[str, str]:
         raise BadRequest(
             _("Wrong type of value for: %(names)s.") % {"names": ", ".join(sorted(wrong))}
         )
+    if data.get("databases") is not None:
+        # Several databases (spec v0.3 section 7): the first, and the others.
+        if "database" in values or "subject" in values:
+            raise BadRequest(_('Give only one of "database", "databases" and "subject".'))
+        first, *others = data["databases"]
+        values["database"] = first
+        values["extra_databases"] = others
     if "subject" in values:
         # Target sequences instead of a database (spec v0.3 section 6).
         if "database" in values:
@@ -238,7 +255,7 @@ def submit(request):
     job = jobs.submit(
         form.parsed,
         parameters,
-        form.database,
+        form.selected_databases or None,
         client=client,
         subjects=form.subjects if form.is_subject_search else None,
     )
@@ -265,9 +282,15 @@ def job_data(request, job: Job) -> dict[str, Any]:
     }
     if job.status == Job.Status.DONE:
         urls["report"] = _url(request, "blastkit:job_report", job.pk)
-        urls["downloads"] = {
-            fmt: _url(request, "blastkit:download", job.pk, fmt) for fmt in runner.DOWNLOAD_FORMATS
-        }
+        downloads_urls: dict[str, Any] = {}
+        for fmt in runner.DOWNLOAD_FORMATS:
+            url = _url(request, "blastkit:download", job.pk, fmt)
+            if job.is_multi_database and fmt not in jobs.MERGED_FORMATS:
+                # BLAST's own formats, one file per database
+                downloads_urls[fmt] = {key: f"{url}?db={quote(key)}" for key in job.keys}
+            else:
+                downloads_urls[fmt] = url
+        urls["downloads"] = downloads_urls
         urls["sequences"] = {
             "full": _url(request, "blastkit:sequences", job.pk, "full"),
             "aligned": _url(request, "blastkit:sequences", job.pk, "aligned"),
@@ -279,6 +302,7 @@ def job_data(request, job: Job) -> dict[str, Any]:
         "program": job.program,
         "task": job.task or None,
         "database": job.database_key or None,
+        "databases": job.keys,
         "subject_count": job.subject_count,
         "query_count": job.query_count,
         "created": _time(job.created_at),

@@ -30,7 +30,7 @@ from .results import Hsp, Report
 
 logger = logging.getLogger("blastkit")
 
-FORMAT = 3  # 3: hits have "seqid" (M5)
+FORMAT = 4  # 3: hits have "seqid" (0.2 M5); 4: "databases", hits have "db" (0.3 M6)
 VIEW_DIR = "view"
 META = "meta.json"
 REPORT = "report.json"
@@ -58,9 +58,10 @@ def alignments_path(job: Job, query: int) -> Path:
 
 def is_too_large(job: Job) -> bool:
     try:
-        return job.json_path.stat().st_size > settings.MAX_RESULT_BYTES
+        size = sum(path.stat().st_size for path in job.json_paths)
     except OSError:
         return False
+    return size > settings.MAX_RESULT_BYTES
 
 
 def _hit_url_name(hit_url: Any) -> str:
@@ -71,9 +72,12 @@ def _hit_url_name(hit_url: Any) -> str:
 
 def signature(job: Job) -> str:
     """Changes when the view data would come out differently for the same result."""
-    database = get_database(job.database_key)
-    hit_url = database.hit_url if database is not None else None
-    text = f"{FORMAT}|{job.database_key}|{_hit_url_name(hit_url)}"
+    parts = [str(FORMAT)]
+    for key in job.keys or [job.database_key]:
+        database = get_database(key)
+        hit_url = database.hit_url if database is not None else None
+        parts.append(f"{key}|{_hit_url_name(hit_url)}")
+    text = "|".join(parts)
     return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 
@@ -134,6 +138,7 @@ def build(job: Job, report: Report) -> tuple[dict[str, Any], list[dict[str, Any]
                         "length": hit.length,
                         "url": hit.url,
                         "seqid": hit.raw_id,
+                        "db": hit.db_key,
                         "hsps": [_hsp_numbers(hsp) for hsp in hit.hsps],
                     }
                     for hit in query.hits
@@ -159,6 +164,10 @@ def build(job: Job, report: Report) -> tuple[dict[str, Any], list[dict[str, Any]
             "key": job.database_key,
             "type": _target_type(job, database),
         },
+        "databases": [
+            {"key": key, "title": db.title if db is not None else key}
+            for key, db in ((key, get_database(key)) for key in job.keys)
+        ],
         "queries": queries,
     }
     return data, alignments

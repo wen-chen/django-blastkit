@@ -136,7 +136,7 @@ class TestEditSearch:
 
     def test_database_removed(self, client, worker_backend):
         post(client)
-        Job.objects.update(database_key="gone")
+        Job.objects.update(database_key="gone", database_keys=["gone"])
         html = self.edit(client, Job.objects.get().pk)
         assert "Its database is no longer available" in html
 

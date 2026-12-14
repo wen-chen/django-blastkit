@@ -58,6 +58,7 @@ All of these must be positive whole numbers (`blastkit.E008`).
 | `MIN_QUERY_LENGTH` | `10` | Minimum length of each sequence. |
 | `MAX_QUERY_LENGTH` | `100_000` | Maximum length of each sequence. |
 | `MAX_TOTAL_LENGTH` | `1_000_000` | Maximum total length of all sequences. The search page also refuses to load files larger than twice this many bytes plus 100 kB. |
+| `MAX_DATABASES_PER_SEARCH` | `5` | Maximum number of databases searched at once ("Also search other databases" on the search page, `databases` in the API). |
 | `MAX_SUBJECTS` | `100` | Maximum number of target sequences when users align with their own sequences ("Sequences I enter (no database)"). |
 | `MAX_SUBJECT_LENGTH` | `1_000_000` | Maximum total length of the target sequences. |
 

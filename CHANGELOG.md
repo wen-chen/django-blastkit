@@ -9,6 +9,12 @@ release may contain incompatible changes; they are listed under "Upgrade notes".
 
 ### Added
 
+- Search several databases of the same type at once ("Also search other databases" on the
+  search page, `"databases"` in the API; at most `MAX_DATABASES_PER_SEARCH`, 5). BLAST
+  runs once per database; for each query the best hits of all databases are shown, with
+  a "Database" column. E-values are computed for each database separately. The hit
+  tables are combined (with a database column); BLAST XML, text and JSON are offered per
+  database. New fields `Job.database_keys` and `Job.database_fingerprints`.
 - Align queries with sequences of your own instead of a database: choose "Sequences I
   enter (no database)" and paste the targets (BLAST's `-subject`). Up to `MAX_SUBJECTS`
   (100) sequences and `MAX_SUBJECT_LENGTH` (1,000,000) letters. Results, downloads, full
@@ -40,11 +46,15 @@ release may contain incompatible changes; they are listed under "Upgrade notes".
 ### Upgrade notes
 
 - Run `python manage.py migrate` (new fields `Job.client`, `Job.subject_count`,
-  `Job.subject_length`).
+  `Job.subject_length`, `Job.database_keys`, `Job.database_fingerprints`).
+- `report.json` is now format 4 (`databases`, and `db` on each hit); the files of
+  existing results are rebuilt when they are next viewed.
 - Rate limits are on by default. Behind a reverse proxy, all users share the proxy's
   address until you set `CLIENT_IP_HEADER` (see the deployment guide); to keep the old
   behaviour, set `"RATE_LIMIT": None`.
-- Sites that override `blastkit/search.html` should add the target sequences box (the
+- Sites that override `blastkit/search.html` can add the "Also search other databases"
+  part (`extra_databases`, inside `<details data-bk-extra-databases>`); without it only
+  one database can be chosen. They should also add the target sequences box (the
   `subject` field inside `<div data-bk-sequence-box data-bk-subject-box>`, see the
   default template) and the `data-bk-sequence-box` attribute on the query box. Without
   them the page still works, but the new choice has no box to paste into.

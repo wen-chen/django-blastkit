@@ -1,7 +1,7 @@
 // Alignment cards: layout, colouring and on-demand rendering (spec v0.2 sections 5.3, 8).
 // The layout functions are pure and follow blastkit.results.Hsp.blocks() exactly.
 
-import { HSP } from "./data.js";
+import { HSP, databaseTitles } from "./data.js";
 import { cardActions } from "./downloads.js";
 import { drawHitmap } from "./hitmap.js";
 import { frameLabel, hspLabel, strandLabel } from "./labels.js";
@@ -200,6 +200,7 @@ export class QueryAlignments {
     this.onReveal = onReveal;
     this.jobId = data.job;
     this.data = data;
+    this.dbTitles = databaseTitles(data);
     this.cardHits = new WeakMap(); // card -> hit
     this.section = section;
     this.query = query;
@@ -364,6 +365,7 @@ export class QueryAlignments {
       h(
         "div",
         { class: "small text-body-secondary mb-2 d-flex flex-wrap gap-3" },
+        this.dbTitles ? h("span", {}, `Database: ${this.dbTitles.get(hit.db) || hit.db}`) : null,
         h("span", {}, `Length: ${hit.length}`),
         cardActions({ data: this.data, qIndex: this.qIndex, hit })
       ),

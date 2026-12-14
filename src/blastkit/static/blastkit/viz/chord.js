@@ -55,7 +55,8 @@ export function chordData(report, topHits) {
   const ribbons = [];
   queries.forEach((q, group) => {
     for (const hit of q.hits.slice(0, topHits)) {
-      const key = `h${hit.seqid || hit.id}`;
+      // The same ID may be in two databases of one search.
+      const key = `h${hit.db ? `${hit.db}|` : ""}${hit.seqid || hit.id}`;
       let arc = hitArcs.get(key);
       if (!arc) {
         arc = {

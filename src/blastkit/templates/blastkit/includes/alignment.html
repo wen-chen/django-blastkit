@@ -8,6 +8,7 @@
     {% if hit.description %}<span class="fw-normal">{{ hit.description }}</span>{% endif %}
   </h4>
   <div class="small text-body-secondary mb-2 d-flex flex-wrap gap-3">
+    {% if report_databases %}<span>{% translate "Database" %}: {{ hit.db_title }}</span>{% endif %}
     <span>{% translate "Length" %}: {{ hit.length }}</span>
     {% if sequence_mode and sequence_mode != "none" %}<a href="{% url 'blastkit:sequence' job.pk query_index hit.num %}?download=1">{% translate "FASTA" %}</a>{% endif %}
     <a href="{% url 'blastkit:alignment_fasta' job.pk %}?hits={{ query_index }}.{{ hit.num }}">{% translate "Alignment" %}</a>

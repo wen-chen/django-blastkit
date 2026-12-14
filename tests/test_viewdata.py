@@ -84,7 +84,10 @@ class TestPrepare:
         assert data["program"] == "blastn"
         assert data["query_type"] == "nucleotide"
         assert data["database"] == {"key": "nucl", "type": "nucleotide"}
+        assert data["databases"] == [{"key": "nucl", "title": "Synthetic transcripts"}]
+        assert data["queries"][0]["hits"][0]["db"] == "nucl"
         assert set(data) == {
+            "databases",
             "format",
             "job",
             "program",
@@ -97,7 +100,7 @@ class TestPrepare:
         assert first["index"] == 0 and first["anchor"] == "query-1"
         assert first["id"] == done_job.queries[0][0]
         hit = first["hits"][0]
-        assert set(hit) == {"num", "id", "description", "length", "url", "seqid", "hsps"}
+        assert set(hit) == {"num", "id", "description", "length", "url", "seqid", "db", "hsps"}
         assert hit["url"] == f"/transcript/{hit['id']}/"
         hsp = hit["hsps"][0]
         assert len(hsp) == 13

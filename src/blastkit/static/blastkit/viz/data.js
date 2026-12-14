@@ -1,6 +1,6 @@
 // Reading report.json (spec v0.2 section 4.2). Pure functions except loadReport().
 
-export const FORMAT = 3;
+export const FORMAT = 4;
 
 /** Positions in an HSP array of report.json. */
 export const HSP = Object.freeze({
@@ -119,6 +119,15 @@ export function hitSummary(hit, queryLength) {
     queryCover: Math.min(100, cover),
     length: hit.length,
   };
+}
+
+/**
+ * Pure. Database titles by key for a search in several databases (page data
+ * `databases`), or null for one database: then no database is shown per hit.
+ */
+export function databaseTitles(data) {
+  const list = (data && data.databases) || [];
+  return list.length > 1 ? new Map(list.map((db) => [db.key, db.title])) : null;
 }
 
 /** Add `summary` to every hit and `hitCount` to every query; returns the report. */

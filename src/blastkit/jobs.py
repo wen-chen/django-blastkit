@@ -10,6 +10,7 @@ import os
 import re
 import shutil
 import socket
+from collections.abc import Sequence
 from datetime import timedelta
 from pathlib import Path
 
@@ -17,7 +18,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from . import links, runner, viewdata
+from . import links, merging, runner, viewdata
 from .conf import settings
 from .databases import Database, get_database
 from .models import Job
@@ -49,24 +50,26 @@ def worker_name(prefix: str = "") -> str:
 def submit(
     parsed: ParsedQueries,
     parameters: SearchParameters,
-    database: Database | None,
+    database: Database | Sequence[Database] | None,
     *,
     client: str = "",
     subjects: ParsedQueries | None = None,
 ) -> Job:
     """Create a queued job and write its query file. Runs it now with the inline backend.
 
-    Searches *database*, or aligns the queries with *subjects* (target sequences entered
-    by the user; *database* is then None). *client* identifies the submitter for the rate
-    limits (``ratelimit.client_id``).
+    Searches *database* (or a list of databases, spec v0.3 section 7), or aligns the
+    queries with *subjects* (target sequences entered by the user; *database* is then
+    None). *client* identifies the submitter for the rate limits (``ratelimit.client_id``).
     """
-    if (database is None) == (subjects is None):
+    databases = [database] if isinstance(database, Database) else list(database or [])
+    if bool(databases) == (subjects is not None):
         raise ValueError("Give either a database or target sequences.")
     parameters = parameters.validate()
     job = Job(
         program=parameters.program,
         task=parameters.task or "",
-        database_key=database.key if database is not None else "",
+        database_key=databases[0].key if databases else "",
+        database_keys=[db.key for db in databases],
         subject_count=len(subjects.queries) if subjects is not None else 0,
         subject_length=subjects.total_length if subjects is not None else 0,
         parameters=parameters.to_dict(),
@@ -134,10 +137,15 @@ def _user_message(exc: Exception) -> str:
     return _("The search failed. Please check your parameters or contact the site administrator.")
 
 
-def _fail(job: Job, exc: Exception, detail: str) -> None:
+def _fail(job: Job, exc: Exception, detail: str, database: str = "") -> None:
     job.status = Job.Status.FAILED
     job.finished_at = timezone.now()
     job.error_message = _user_message(exc)
+    if database:
+        job.error_message = _("Searching %(database)s failed: %(message)s") % {
+            "database": database,
+            "message": job.error_message,
+        }
     job.error_detail = detail
     job.save(update_fields=["status", "finished_at", "error_message", "error_detail"])
     summary = detail.strip().splitlines()[-1] if detail.strip() else str(exc)
@@ -152,6 +160,8 @@ def execute(job_id) -> Job:
     if job.status != Job.Status.RUNNING:
         raise ValueError(f"Job {job_id} is {job.status}, not running.")
 
+    if job.is_multi_database:
+        return _execute_each(job)
     if job.is_subject_search:
         target = {"subject": job.subject_path}
     else:
@@ -195,6 +205,72 @@ def execute(job_id) -> Job:
     job.status = Job.Status.DONE
     job.finished_at = timezone.now()
     job.save(update_fields=["status", "finished_at", "database_fingerprint", "blast_version"])
+    return job
+
+
+def _execute_each(job: Job) -> Job:
+    """Run the search in each database (spec v0.3 section 7); stop at the first failure."""
+    try:
+        parameters = SearchParameters.from_dict(job.parameters).validate()
+        arguments = parameters.build_arguments()
+    except Exception as exc:
+        logger.exception("BLAST job %s raised an unexpected error", job.pk)
+        _fail(job, exc, f"{type(exc).__name__}: {exc}")
+        return job
+    fingerprints = {}
+    warnings = []
+    for number, key in enumerate(job.keys, start=1):
+        database = get_database(key)
+        directory = job.database_directory(number)
+        try:
+            if database is None or not database.exists():
+                raise runner.BlastDatabaseError(f"Database {key!r} is not available")
+            fingerprints[key] = database.fingerprint()
+            directory.mkdir(exist_ok=True)
+            result = runner.run_search(
+                job.program,
+                arguments,
+                query=job.query_path,
+                database=database.path.resolve(),
+                archive=directory / job.archive_path.name,
+            )
+            formatted = runner.format_archive(
+                directory / job.archive_path.name, "json", directory / job.json_path.name
+            )
+        except runner.BlastError as exc:
+            title = database.title if database is not None else key
+            _write_stderr(job, "".join(warnings) + exc.stderr)
+            _fail(job, exc, f"[{key}] {exc.detail}", database=title)
+            return job
+        except Exception as exc:  # unexpected: still record it so the job does not hang
+            logger.exception("BLAST job %s raised an unexpected error", job.pk)
+            _fail(job, exc, f"[{key}] {type(exc).__name__}: {exc}")
+            return job
+        for text in (result.stderr, formatted.stderr):
+            if text.strip():
+                warnings.append(f"[{key}]\n{text}")
+    if warnings:
+        job.stderr_path.write_text("".join(warnings), encoding="utf-8")
+    job.database_fingerprints = fingerprints
+    job.database_fingerprint = fingerprints[job.database_key]
+    job.blast_version = _version_from_json(job.database_directory(1) / job.json_path.name)
+    try:
+        _prepare_view(job)
+    except viewdata.PrepareError as exc:
+        logger.exception("Preparing the results of job %s failed", job.pk)
+        _fail(job, exc, f"Preparing the result page failed: {exc}")
+        return job
+    job.status = Job.Status.DONE
+    job.finished_at = timezone.now()
+    job.save(
+        update_fields=[
+            "status",
+            "finished_at",
+            "database_fingerprint",
+            "database_fingerprints",
+            "blast_version",
+        ]
+    )
     return job
 
 
@@ -306,6 +382,21 @@ def delete_job(job: Job) -> None:
 
 def load_report(job: Job) -> Report:
     """Parse the job's JSON result and attach hit links."""
+    if job.is_multi_database:
+        reports = []
+        for number, key in enumerate(job.keys, start=1):
+            path = job.database_directory(number) / job.json_path.name
+            report = parse_report(path, query_ids=job.query_ids, db_key=key)
+            database = get_database(key)
+            if database is not None:
+                links.annotate(report, database)
+            title = database.title if database is not None else key
+            for query in report.queries:
+                for hit in query.hits:
+                    hit.db_title = title
+            reports.append(report)
+        limit = int(job.parameters.get("max_target_seqs") or settings.DEFAULT_MAX_TARGET_SEQS)
+        return merging.merge_reports(reports, limit)
     database = get_database(job.database_key)
     report = parse_report(job.json_path, query_ids=job.query_ids, db_key=job.database_key)
     if database is not None:
@@ -313,15 +404,31 @@ def load_report(job: Job) -> Report:
     return report
 
 
-def output_file(job: Job, fmt: str) -> Path:
+# Downloads that combine the databases of a search in several databases; the other
+# formats are BLAST's own and are offered for each database.
+MERGED_FORMATS = ("tsv", "tsv-full")
+_TABLE_COLUMNS = {
+    "tsv": (
+        *("qseqid", "sseqid", "pident", "length", "mismatch", "gapopen"),
+        *("qstart", "qend", "sstart", "send", "evalue", "bitscore"),
+    ),
+    "tsv-full": runner.FULL_TABLE_COLUMNS,
+}
+
+
+def output_file(job: Job, fmt: str, database: str | None = None) -> Path:
     """Path of the job's result in a download format, converting it when needed.
 
-    Raises :class:`JobError` with a user-facing message when it cannot be produced.
+    For a search in several databases, BLAST's own formats need the key of one of them
+    (*database*); the tables are merged. Raises :class:`JobError` with a user-facing
+    message when the file cannot be produced.
     """
     if fmt not in runner.DOWNLOAD_FORMATS:
         raise ValueError(f"Unknown format {fmt!r}")
     if job.status != Job.Status.DONE:
         raise JobError(_("This search has no results."))
+    if job.is_multi_database:
+        return _multi_output_file(job, fmt, database)
     if fmt == "json":
         return job.json_path
     extension = runner.DOWNLOAD_FORMATS[fmt][1]
@@ -349,6 +456,64 @@ def output_file(job: Job, fmt: str) -> Path:
     except runner.BlastError as exc:
         partial.unlink(missing_ok=True)
         logger.error("Formatting job %s as %s failed: %s", job.pk, fmt, exc.detail)
+        raise JobError(_("This format could not be produced. Please try again later.")) from exc
+    partial.replace(path)
+    return path
+
+
+def _multi_output_file(job: Job, fmt: str, database: str | None) -> Path:
+    extension = runner.DOWNLOAD_FORMATS[fmt][1]
+    if fmt in MERGED_FORMATS and database is None:
+        path = job.output_path(extension)
+        if path.is_file():
+            return path
+        tables = [
+            (key, _database_output(job, number, key, fmt))
+            for number, key in enumerate(job.keys, start=1)
+        ]
+        partial = job.output_path(extension + ".part")
+        merging.merge_tables(
+            tables,
+            partial,
+            columns=_TABLE_COLUMNS[fmt],
+            header=fmt in runner.HEADERS,
+            limit=int(job.parameters.get("max_target_seqs") or settings.DEFAULT_MAX_TARGET_SEQS),
+            query_ids=[query_id for query_id, _description in job.query_ids],
+        )
+        partial.replace(path)
+        return path
+    if database not in job.keys:
+        raise JobError(_("Choose one of the databases of this search."))
+    number = job.keys.index(database) + 1
+    return _database_output(job, number, database, fmt)
+
+
+def _database_output(job: Job, number: int, key: str, fmt: str) -> Path:
+    """One database's result in *fmt*, for a search in several databases."""
+    directory = job.database_directory(number)
+    if fmt == "json":
+        return directory / job.json_path.name
+    path = directory / f"result.{runner.DOWNLOAD_FORMATS[fmt][1]}"
+    if path.is_file():
+        return path
+    database = get_database(key)
+    if (
+        database is None
+        or not database.exists()
+        or database.fingerprint() != job.fingerprint_of(key)
+    ):
+        raise DatabaseChangedError(
+            _(
+                "The database has changed since this search was run, so this format can no "
+                "longer be produced. Please run the search again."
+            )
+        )
+    partial = path.with_name(path.name + ".part")
+    try:
+        runner.format_archive(directory / job.archive_path.name, fmt, partial)
+    except runner.BlastError as exc:
+        partial.unlink(missing_ok=True)
+        logger.error("Formatting job %s (%s) as %s failed: %s", job.pk, key, fmt, exc.detail)
         raise JobError(_("This format could not be produced. Please try again later.")) from exc
     partial.replace(path)
     return path

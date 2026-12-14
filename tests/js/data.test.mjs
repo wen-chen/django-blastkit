@@ -5,6 +5,7 @@ import {
   HSP,
   ReportError,
   bestHsp,
+  databaseTitles,
   coveredLength,
   hitRange,
   hitSummary,
@@ -22,7 +23,7 @@ const H2 = [50.2, 1e-5, 40, null, 0, 50, 151, 200, 90, 41, 1, -1, 54];
 
 function report() {
   return {
-    format: 3,
+    format: 4,
     job: "x",
     program: "blastn",
     queries: [
@@ -103,4 +104,11 @@ test("loadReport: fetches, validates, reports server errors", async () => {
   await assert.rejects(loadReport("/r", tooLarge), /too large/);
   const html = async () => ({ ok: false, status: 502, json: async () => { throw new SyntaxError(); } });
   await assert.rejects(loadReport("/r", html), /HTTP 502/);
+});
+
+test("databaseTitles: only for searches in several databases", () => {
+  assert.equal(databaseTitles({ databases: [{ key: "a", title: "A" }] }), null);
+  assert.equal(databaseTitles({}), null);
+  const titles = databaseTitles({ databases: [{ key: "a", title: "A" }, { key: "b", title: "B" }] });
+  assert.equal(titles.get("b"), "B");
 });

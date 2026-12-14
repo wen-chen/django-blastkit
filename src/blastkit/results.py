@@ -181,6 +181,7 @@ class Hit:
     hsps: list[Hsp]
     db_key: str = ""
     url: str | None = None
+    db_title: str = ""  # set for searches in several databases
 
     @classmethod
     def from_json(cls, data: dict[str, Any], program: str = "", db_key: str = "") -> Hit:
