@@ -90,6 +90,7 @@ The documentation for the latest release is at <https://www.biochen.org/django-b
 - [A BLAST server with one command](https://www.biochen.org/django-blastkit/docs/serve/): `django-blastkit serve`, `django-blastkit makedb`
 - [Tutorial: a BLAST web server for your lab](https://www.biochen.org/django-blastkit/docs/tutorial-biologists/) (no Python needed)
 - [Reading the results page](https://www.biochen.org/django-blastkit/docs/results/): graphics, hit selection and downloads, with screenshots
+- [JSON API](https://www.biochen.org/django-blastkit/docs/api/): submit searches and fetch results from programs
 - [Settings reference](https://www.biochen.org/django-blastkit/docs/settings/)
 - [Customization: templates, hit links, styles](https://www.biochen.org/django-blastkit/docs/customization/)
 - [Deployment: worker service, cleanup](https://www.biochen.org/django-blastkit/docs/deployment/)

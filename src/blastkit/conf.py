@@ -51,6 +51,7 @@ DEFAULTS: dict[str, Any] = {
         "QUEUED_PER_CLIENT": 3,
     },
     "CLIENT_IP_HEADER": None,  # e.g. "HTTP_X_FORWARDED_FOR", only behind a trusted proxy
+    "API_ENABLED": True,  # JSON API (spec v0.3 section 5)
 }
 
 # Settings that must be positive whole numbers (check blastkit.E008).

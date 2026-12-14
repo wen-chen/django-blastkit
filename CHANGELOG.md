@@ -9,6 +9,10 @@ release may contain incompatible changes; they are listed under "Upgrade notes".
 
 ### Added
 
+- A JSON API under `api/`: list the databases, submit a search (checked like the search
+  form, and subject to the same rate limits) and follow its status, which lists the URLs
+  of the results. No token is needed; `"API_ENABLED": False` turns it off. See the new
+  page "JSON API".
 - `django-blastkit serve FOLDER` runs a BLAST web server for the BLAST databases in a
   folder, with no Django project: databases are found automatically, `--build` builds
   databases for FASTA files, and searches run in a background thread. It listens on
