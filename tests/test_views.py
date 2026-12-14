@@ -57,6 +57,11 @@ class TestSearchPage:
         assert data["databases"]["dup"]["example"] == ""
         assert data["programs"]["blastn"]["tasks"][0]["name"] == "megablast"
 
+    def test_default_shell_follows_system_theme(self, client):
+        html = client.get(SEARCH).content.decode()
+        assert 'data-bk-theme="auto">' in html
+        assert '<meta name="color-scheme" content="light dark">' in html
+
     def test_url_names(self):
         assert reverse("blastkit:search") == SEARCH
         job_id = uuid.uuid4()

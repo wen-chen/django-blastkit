@@ -369,7 +369,7 @@ export class QueryAlignments {
       ),
       h("div", { "data-bk-hitmap": "" }),
       hsps,
-      h("a", { class: "small", href: `#${this.query.anchor}` }, "Back to the hit table")
+      h("a", { class: "small bk-back", href: `#${this.query.anchor}` }, "Back to the hit table")
     );
     card.classList.toggle("bk-selected", checkbox.checked);
     this.cardHits.set(card, hit);

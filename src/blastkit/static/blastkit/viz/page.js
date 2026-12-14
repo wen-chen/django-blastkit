@@ -29,6 +29,24 @@ function setupSections(root, store) {
   }
 }
 
+/**
+ * Printing: open the collapsed parts that have something to show (a table, alignments,
+ * a drawn graphic), and close them again afterwards (spec v0.2 section 12.5).
+ */
+function setupPrint(root) {
+  let opened = [];
+  window.addEventListener("beforeprint", () => {
+    opened = [...root.querySelectorAll("details.bk-part:not([open]):not([hidden])")].filter((part) =>
+      part.querySelector("svg, table, .bk-hit")
+    );
+    for (const part of opened) part.open = true;
+  });
+  window.addEventListener("afterprint", () => {
+    for (const part of opened) part.open = false;
+    opened = [];
+  });
+}
+
 /** Open the collapsed sections around the element the URL fragment points to. */
 function revealTarget(root) {
   const id = decodeURIComponent(window.location.hash.slice(1));
@@ -182,6 +200,7 @@ export function initResult(root) {
   revealTarget(root);
   window.addEventListener("hashchange", () => revealTarget(root));
   setupCopyLink(root);
+  setupPrint(root);
   const sidebar = setupSidebar(root);
   const data = pageData();
   if (!data) return Promise.resolve(null);

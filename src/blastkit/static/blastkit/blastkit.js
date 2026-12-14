@@ -289,7 +289,22 @@ function setupResult(root) {
     .catch((error) => console.warn("blastkit: result page scripts failed:", error));
 }
 
+/**
+ * The default page shell (blastkit/base.html, marked data-bk-theme="auto") follows the
+ * system's light or dark mode through Bootstrap's data-bs-theme. Host templates decide
+ * for themselves.
+ */
+function followSystemTheme() {
+  const html = document.documentElement;
+  if (html.dataset.bkTheme !== "auto" || !window.matchMedia) return;
+  const dark = window.matchMedia("(prefers-color-scheme: dark)");
+  const apply = () => html.setAttribute("data-bs-theme", dark.matches ? "dark" : "light");
+  apply();
+  dark.addEventListener("change", apply);
+}
+
 function init() {
+  followSystemTheme();
   document.querySelectorAll(".bk-search").forEach(setupSearch);
   document.querySelectorAll("[data-bk-job]").forEach(setupJob);
   document.querySelectorAll("[data-bk-result]").forEach(setupResult);

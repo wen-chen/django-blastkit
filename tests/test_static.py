@@ -57,3 +57,23 @@ def test_imports_use_the_rewritable_form():
                 assert re.search(r' from "\./[\w/.-]+\.js";$', stripped), f"{path.name}: {line}"
             if "import(" in stripped and not stripped.startswith("//"):
                 assert re.search(r'import\("\./[\w/.-]+\.js"\)', stripped), f"{path.name}: {line}"
+
+
+def _variables(css: str) -> dict[str, str]:
+    return dict(re.findall(r"(--bk-[a-z0-9-]+):\s*([^;]+);", css))
+
+
+def test_documented_colours_match_the_stylesheet():
+    css = (STATIC / "blastkit.css").read_text()
+    light = _variables(css[css.index(".bk {\n") : css.index('[data-bs-theme="dark"] .bk')])
+    dark_start = css.index('[data-bs-theme="dark"] .bk')
+    dark = _variables(css[dark_start : css.index("}", dark_start)])
+    doc = (STATIC.parents[3] / "docs" / "customization.md").read_text()
+    row = r"^\| `(--bk-[a-z0-9-]+)` \| `([^`]+)` \| ([^|]+) \|"
+    rows = {name: (a, b) for name, a, b in re.findall(row, doc, re.M)}
+    assert set(light) <= set(rows)
+    for name, value in light.items():
+        documented_light, documented_dark = rows[name]
+        assert documented_light == value, name
+        expected_dark = f"`{dark[name]}`" if name in dark else "(same)"
+        assert documented_dark.strip() == expected_dark, name

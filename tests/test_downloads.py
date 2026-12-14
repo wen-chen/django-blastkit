@@ -364,3 +364,88 @@ class TestResultPage:
         assert "?download=1" not in html  # no FASTA links on the cards
         assert 'data-bk-unavailable="' in html
         assert self.page_data(html)["sequences"]["mode"] == "none"
+
+
+# -- the remaining error paths -------------------------------------------------------
+
+
+class TestErrorPaths:
+    def test_too_many_references(self, monkeypatch):
+        monkeypatch.setattr(downloads, "MAX_HIT_REFERENCES", 2)
+        with pytest.raises(downloads.DownloadError):
+            downloads.parse_hit_references("0.1,0.2,0.3")
+
+    def test_reason_when_detected_as_unavailable(self):
+        assert "not available" in downloads.mode_reason(None, downloads.NONE)
+        assert downloads.mode_reason(None, downloads.DIRECT) == ""
+
+    def test_database_info_failure_is_not_cached(self, monkeypatch):
+        calls = []
+
+        def broken(*args, **kwargs):
+            calls.append(1)
+            raise runner.BlastError("cannot read", command=["blastdbcmd"])
+
+        monkeypatch.setattr(runner, "database_info", broken)
+        database = get_database("nucl")
+        assert downloads.sequence_mode(database) == downloads.NONE
+        assert downloads.sequence_mode(database) == downloads.NONE
+        assert len(calls) == 2
+
+    def test_report_not_prepared(self, monkeypatch):
+        monkeypatch.setattr(viewdata, "ensure", lambda job: False)
+        with pytest.raises(downloads.DownloadError) as info:
+            downloads.load_report(object())
+        assert info.value.status == 409
+
+
+@pytest.mark.blast
+class TestFetchFailures:
+    def selected(self, job):
+        return downloads.select(downloads.load_report(job), scope="all")
+
+    def test_direct_count_mismatch(self, job_dir, monkeypatch):
+        job = submit(task="blastn")
+        real = runner.fetch_sequences
+
+        def short(database, db_type, output, **kwargs):
+            real(database, db_type, output, **kwargs)
+            lines = Path(output).read_text().splitlines()
+            Path(output).write_text("\n".join(lines[:-1]) + "\n")
+
+        monkeypatch.setattr(runner, "fetch_sequences", short)
+        with pytest.raises(downloads.DownloadError) as info:
+            list(downloads.full_sequences(job, self.selected(job)))
+        assert info.value.status == 500
+        assert no_temporary_files(job)
+
+    def test_blast_error(self, job_dir, monkeypatch):
+        job = submit(task="blastn")
+
+        def broken(*args, **kwargs):
+            raise runner.BlastError("failed", command=["blastdbcmd"])
+
+        monkeypatch.setattr(runner, "fetch_sequences", broken)
+        with pytest.raises(downloads.DownloadError) as info:
+            list(downloads.full_sequences(job, self.selected(job)))
+        assert info.value.status == 500
+
+    def test_scan_needs_local_ids(self, job_dir, monkeypatch):
+        job = submit(task="blastn")
+        monkeypatch.setattr(downloads, "sequence_mode", lambda database: downloads.SCAN)
+        with pytest.raises(downloads.DownloadError) as info:
+            list(downloads.full_sequences(job, self.selected(job)))
+        assert info.value.status == 500
+
+    def test_alignments_of_several_hits_and_hsps(self, job_dir):
+        job = submit(task="blastn")
+        report = downloads.load_report(job)
+        selected = downloads.select(report, scope="all")
+        text = "".join(downloads.alignment_fasta(job, selected))
+        hsps = sum(len(item.hit["hsps"]) for item in selected)
+        assert text.count("\n\n") == hsps - 1
+        # two items of the same query: its alignments are read once
+        same = [selected[0], selected[0]]
+        assert "".join(downloads.alignment_fasta(job, same)).count(">") == 2 * sum(
+            len(item.hit["hsps"]) for item in same
+        )

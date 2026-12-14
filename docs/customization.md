@@ -111,8 +111,44 @@ your site has a fixed navigation bar, set how far from the top the sidebar stops
 The collapsible parts of each query remember whether the user opened or closed them
 (in the browser's local storage), on all result pages.
 
+When the page is printed, the sidebar, buttons and filters are left out, and the
+collapsed parts that have content are opened. Only alignments that have been loaded on
+the page are printed.
+
 Your project's template directory must come before app templates, which is the default
 when it is listed in `TEMPLATES["DIRS"]`.
+
+## Colours and dark mode
+
+blastkit follows Bootstrap 5.3's colour modes: put `data-bs-theme="dark"` on `<html>`
+(or on an element around the blastkit content) and the pages, graphics and alignments
+switch to their dark colours. The default page shell (`blastkit/base.html`) follows the
+system's light or dark setting by itself; with your own base template, your site
+decides.
+
+blastkit's own colours are CSS variables on `.bk`, which you can override in your
+stylesheet (for the dark mode, under `[data-bs-theme="dark"] .bk`):
+
+| Variable | Light | Dark | Used for |
+|---|---|---|---|
+| `--bk-evalue-1` | `#00296f` | `#aaf8ff` | E-value class 1 (≤ 1e-100, including 0): bars and HSPs in the graphics |
+| `--bk-evalue-2` | `#00438f` | `#87d6ff` | E-value class 2 (≤ 1e-50) |
+| `--bk-evalue-3` | `#005fb0` | `#64b6ec` | E-value class 3 (≤ 1e-10) |
+| `--bk-evalue-4` | `#007bd0` | `#4198cd` | E-value class 4 (≤ 1e-3) |
+| `--bk-evalue-5` | `#0099f1` | `#0d7caf` | E-value class 5 (> 1e-3) |
+| `--bk-align-identical` | `#cee6f9` | `#1f4561` | Background of identical residues in alignments |
+| `--bk-align-similar` | `#d6eed8` | `#314832` | Background of similar residues (positive scores, proteins) |
+| `--bk-align-mismatch` | `#ffd5a8` | `#5f391d` | Background of different residues |
+| `--bk-accent` | `var(--bs-primary, #0d6efd)` | (same) | Highlights (the active HSP or hit) |
+| `--bk-sidebar-width` | `16rem` | (same) | Width of the result page sidebar |
+| `--bk-sticky-top` | `1rem` | (same) | Distance of the sticky sidebar from the top (see above) |
+
+The default e-value colours are shades of one blue, from dark (strongest) to light in the
+light mode and the reverse in the dark mode, so the classes can be told apart without
+colour vision and have a contrast of at least 3:1 with the page background; each
+graphic also has a legend and tooltips with the values. If you change them, keep these
+properties. Everything else (text, borders, backgrounds) uses Bootstrap's variables.
+Downloaded SVG and PNG graphics contain the colours in use when they were downloaded.
 
 ## URLs
 
@@ -127,7 +163,15 @@ path("tools/blast/", include("blastkit.urls")),
 | `blastkit:search` | `""` |
 | `blastkit:job` | `job/<uuid>/` |
 | `blastkit:job_status` | `job/<uuid>/status.json` |
-| `blastkit:download` | `job/<uuid>/download/<tsv\|xml\|txt\|json>/` |
+| `blastkit:download` | `job/<uuid>/download/<tsv\|tsv-full\|xml\|txt\|json>/` |
+| `blastkit:job_report` | `job/<uuid>/report.json` (data for the result page) |
+| `blastkit:job_alignments` | `job/<uuid>/alignments/<query>.json` (alignments of one query) |
+| `blastkit:sequences` | `job/<uuid>/sequences/<full\|aligned>/` (FASTA of hit sequences) |
+| `blastkit:sequence` | `job/<uuid>/sequence/<query>/<hit>/` (one hit sequence) |
+| `blastkit:alignment_fasta` | `job/<uuid>/alignment-fasta/` (alignments as FASTA) |
+
+The search page accepts `?job=<uuid>` to fill the form with an earlier search ("Edit
+search").
 
 ## Logging
 
