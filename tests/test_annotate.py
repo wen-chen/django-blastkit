@@ -234,7 +234,8 @@ def test_full_table(done_job, use_annotator):
     source = done_job.output_path("full.tsv")
     rows = [row("q_exact", "seq03"), row("q_rc", "seq12"), row("q_rc", "other"), "short"]
     source.write_text("\n".join([header, *rows]) + "\n")
-    path = jobs.output_file(done_job, "tsv-full")
+    # A database key (?db=) means nothing for one database and cannot change the table
+    path = jobs.output_file(done_job, "tsv-full", "bogus")
     assert path.name == "result.full.annotated.tsv"
     lines = path.read_text().splitlines()
     assert lines[0] == header + "\tgene\texpr\tsite"

@@ -283,8 +283,24 @@ class TestOutputFile:
         monkeypatch.setattr(runner, "format_archive", fail)
         with pytest.raises(jobs.JobError, match="could not be produced"):
             jobs.output_file(job, "txt")
-        assert not job.output_path("txt.part").exists()
+        assert not list(job.directory.glob("*.part"))
         assert not job.output_path("txt").exists()
+
+    def test_partial_files_are_separate(self, job_dir, monkeypatch):
+        """Two requests for one format at once each write their own partial file."""
+        job = submit()
+        partials = []
+
+        def fmt(archive, fmt, output, **kwargs):
+            partials.append(output)
+            if len(partials) == 1:  # the second request starts while the first one runs
+                jobs.output_file(job, "txt")
+            output.write_text(f"result {len(partials)}")
+
+        monkeypatch.setattr(runner, "format_archive", fmt)
+        assert jobs.output_file(job, "txt").read_text() == "result 2"
+        assert partials[0] != partials[1]
+        assert not list(job.directory.glob("*.part"))
 
 
 def test_version_from_json_missing(tmp_path):
