@@ -194,8 +194,12 @@ def job(request, job_id):
         if not interactive and viewdata.is_too_large(job):
             context["too_large"] = True
             return render_page(request, "blastkit/result.html", context)
-        mode, reason = _sequence_mode(job)
+        mode, reason, modes = _sequence_mode(job)
         report = jobs.load_report(job)
+        if modes:
+            for query in report.queries:
+                for hit in query.hits:
+                    hit.full_sequence = modes.get(hit.db_key) != downloads.NONE
         stored = annotate.stored(viewdata.view_dir(job)) if interactive else None
         context.update(
             report=report,
@@ -207,7 +211,7 @@ def job(request, job_id):
             alignment_slice=f":{settings.RESULT_ALIGNMENTS}",
         )
         if interactive:
-            context["result_data"] = _result_page_data(job, mode, reason)
+            context["result_data"] = _result_page_data(job, mode, reason, modes)
         return render_page(request, "blastkit/result.html", context)
     return render_page(request, "blastkit/job.html", context)
 
@@ -240,15 +244,20 @@ def history_page(request):
     return response
 
 
-def _sequence_mode(job: Job) -> tuple[str, str]:
-    """Whether full hit sequences can be downloaded for *job*, and why not."""
+def _sequence_mode(job: Job) -> tuple[str, str, dict[str, str]]:
+    """Whether full hit sequences can be downloaded for *job*, and why not.
+
+    For a search in several databases, they can when one of the databases can give them;
+    the third value is then the mode of each database, for the buttons of each hit.
+    """
     if job.is_subject_search:
-        return downloads.SUBJECT, ""
+        return downloads.SUBJECT, "", {}
     if job.is_multi_database:
-        modes = [_database_sequence_mode(job, key) for key in job.keys]
-        available = [mode for mode, _reason in modes if mode != downloads.NONE]
-        return (available[0], "") if available else modes[0]
-    return _database_sequence_mode(job, job.database_key)
+        modes = {key: _database_sequence_mode(job, key) for key in job.keys}
+        available = [mode for mode, _reason in modes.values() if mode != downloads.NONE]
+        mode, reason = (available[0], "") if available else modes[job.keys[0]]
+        return mode, reason, {key: mode for key, (mode, _reason) in modes.items()}
+    return (*_database_sequence_mode(job, job.database_key), {})
 
 
 def _database_sequence_mode(job: Job, key: str) -> tuple[str, str]:
@@ -266,7 +275,7 @@ def _database_sequence_mode(job: Job, key: str) -> tuple[str, str]:
     return mode, downloads.mode_reason(database, mode)
 
 
-def _result_page_data(job: Job, mode: str, reason: str) -> dict:
+def _result_page_data(job: Job, mode: str, reason: str, modes: dict[str, str]) -> dict:
     """Settings-dependent data for the result page scripts (spec v0.2 4.2)."""
     alignments = reverse("blastkit:job_alignments", args=[job.pk, 0])
     single = reverse("blastkit:sequence", args=[job.pk, 0, 0])
@@ -282,6 +291,7 @@ def _result_page_data(job: Job, mode: str, reason: str) -> dict:
         "sequences": {
             "mode": mode,
             "reason": reason,
+            **({"modes": modes} if modes else {}),
             "full": reverse("blastkit:sequences", args=[job.pk, "full"]),
             "aligned": reverse("blastkit:sequences", args=[job.pk, "aligned"]),
             "alignments": reverse("blastkit:alignment_fasta", args=[job.pk]),

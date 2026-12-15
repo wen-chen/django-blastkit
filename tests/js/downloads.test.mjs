@@ -20,6 +20,13 @@ test("hit lists and URLs", () => {
   assert.equal(singleUrl(template, 3, 1, true), "/blast/job/x/sequence/3/1/?download=1");
 });
 
+test("sequenceState: the mode of the hit's database in a search of several", () => {
+  const sequences = { mode: "direct", modes: { a: "direct", b: "none" } };
+  assert.equal(sequenceState(sequences, 500, 10000, "a").available, true);
+  assert.equal(sequenceState(sequences, 500, 10000, "b").available, false);
+  assert.equal(sequenceState(sequences, 500, 10000, "other").available, true);
+});
+
 test("sequenceState: available unless mode none; viewable up to the limit", () => {
   assert.deepEqual(sequenceState({ mode: "direct" }, 500, 10000), { available: true, viewable: true });
   assert.deepEqual(sequenceState({ mode: "scan" }, 10001, 10000), { available: true, viewable: false });

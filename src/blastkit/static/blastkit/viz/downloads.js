@@ -23,9 +23,15 @@ export function singleUrl(template, query, num, download = false) {
   return download ? `${url}?download=1` : url;
 }
 
-/** Pure. Whether full sequences can be downloaded, and whether one fits the dialog. */
-export function sequenceState(sequences, length, maxView) {
-  const available = Boolean(sequences) && sequences.mode !== "none";
+/**
+ * Pure. Whether full sequences can be downloaded, and whether one fits the dialog. For a
+ * search in several databases, `sequences.modes` has the mode of each database (*db*).
+ */
+export function sequenceState(sequences, length, maxView, db = "") {
+  if (!sequences) return { available: false, viewable: false };
+  const modes = sequences.modes || {};
+  const mode = db in modes ? modes[db] : sequences.mode;
+  const available = mode !== "none";
   return { available, viewable: available && length <= maxView };
 }
 
@@ -103,7 +109,7 @@ export function cardActions({ data, qIndex, hit }) {
   wrap.className = "d-inline-flex flex-wrap gap-3 bk-card-actions";
   if (!sequences) return wrap;
   const maxView = (data.limits && data.limits.sequence_view_max_length) || 10000;
-  const state = sequenceState(sequences, hit.length, maxView);
+  const state = sequenceState(sequences, hit.length, maxView, hit.db);
   if (state.viewable) {
     const button = document.createElement("button");
     button.type = "button";
