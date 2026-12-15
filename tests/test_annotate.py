@@ -200,7 +200,9 @@ def test_result_page(done_job, use_annotator, client):
     html = client.get(f"/blast/job/{done_job.pk}/").content.decode()
     assert '<th scope="col">Gene</th>' in html
     assert '<th scope="col" class="text-end">Expression</th>' in html
-    assert "<td>&lt;b&gt;seq03&lt;/b&gt;</td>" in html  # escaped
+    # escaped, one line with the full text as a tooltip
+    escaped = "&lt;b&gt;seq03&lt;/b&gt;"
+    assert f'<td class="bk-extra" title="{escaped}">{escaped}</td>' in html
     assert (
         '<a href="https://example.org/seq03" target="_blank" rel="noopener">seq03 page</a>' in html
     )

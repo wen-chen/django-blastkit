@@ -20,7 +20,7 @@
       <tr>
         <td><a href="#{{ query.anchor }}-hit-{{ hit.num }}">{{ hit.num }}</a></td>
         <td class="font-monospace text-nowrap">{% if hit.url %}<a href="{{ hit.url }}" target="_blank" rel="noopener">{{ hit.id }}</a>{% else %}{{ hit.id }}{% endif %}</td>
-        {% if report_databases %}<td class="text-nowrap">{{ hit.db_title }}</td>{% endif %}
+        {% if report_databases %}<td class="bk-db" title="{{ hit.db_title }}">{{ hit.db_title }}</td>{% endif %}
         <td class="bk-description" title="{{ hit.description }}">{{ hit.description }}</td>
         <td class="text-end">{{ hit.bit_score|floatformat:1 }}</td>
         <td class="text-end text-nowrap">{{ hit.evalue|bk_evalue }}</td>

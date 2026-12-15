@@ -79,6 +79,8 @@ A database can name a `hit_annotator`: a function that adds your own information
 hits, such as a gene name, an expression value, a link to your page, or links to a genome
 browser for each HSP.
 
+![An alignment card with three columns from a hit_annotator (Gene, RefSeq, Aligned %) and an "NCBI viewer" link after the HSP](images/hit-extras.png)
+
 ```python
 "hit_annotator": "mysite.blast.annotate",  # or the function itself
 ```

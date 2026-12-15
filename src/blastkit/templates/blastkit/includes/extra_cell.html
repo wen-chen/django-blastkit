@@ -1,1 +1,1 @@
-<td{% if cell.type == "number" %} class="text-end"{% endif %}>{% if cell.url %}<a href="{{ cell.url }}" target="_blank" rel="noopener">{{ cell.text }}</a>{% else %}{{ cell.text }}{% endif %}</td>
+<td class="bk-extra{% if cell.type == "number" %} text-end{% endif %}"{% if cell.text %} title="{{ cell.text }}"{% endif %}>{% if cell.url %}<a href="{{ cell.url }}" target="_blank" rel="noopener">{{ cell.text }}</a>{% else %}{{ cell.text }}{% endif %}</td>

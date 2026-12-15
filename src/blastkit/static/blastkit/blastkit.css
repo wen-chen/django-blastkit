@@ -21,6 +21,26 @@
   white-space: nowrap;
 }
 
+/* Database (several databases) and hit_annotator columns: one line each, with the full
+   text as a tooltip; the description gives way to them. */
+.bk .bk-hits .bk-db {
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bk .bk-hits .bk-extra {
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bk .bk-hits:has(.bk-extra, .bk-db) .bk-description {
+  max-width: 18rem;
+}
+
 .bk .bk-alignment {
   font-size: 0.8125rem;
   line-height: 1.35;
@@ -516,7 +536,9 @@
     list-style: none;
   }
 
-  .bk .bk-hits .bk-description {
+  .bk .bk-hits .bk-description,
+  .bk .bk-hits .bk-db,
+  .bk .bk-hits .bk-extra {
     max-width: none;
     white-space: normal;
   }

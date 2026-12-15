@@ -20,7 +20,8 @@ django-blastkit is for two kinds of users:
 
 - blastn (megablast, dc-megablast, blastn, blastn-short), blastp, blastx, tblastn and tblastx against databases declared in settings
 - FASTA or raw sequence input, pasted or loaded from a file (FASTQ is converted), with automatic nucleotide/protein detection and program suggestions
-- "Edit search" to change one option and search again
+- Several databases in one search, or your own target sequences instead of a database (BLAST's `-subject`)
+- "Edit search" to change one option and search again, and a History page of the searches made in the browser (no login)
 - Background jobs with a stable, shareable result URL, via a built-in database-backed worker. No Celery, Redis or RabbitMQ needed.
 
 **Results**
@@ -28,12 +29,18 @@ django-blastkit is for two kinds of users:
 - A graphic summary of each query's hits, coloured by e-value, and an HSP diagram for each hit
 - Hit tables that sort, filter and select; alignments wrapped to the window and coloured by residue
 - Length distributions, report statistics (e-value, identity, HSPs per hit, query coverage) and a chord diagram linking the queries to their top hits
-- Downloads of full hit sequences, aligned regions and alignments (FASTA) for one hit, the selected hits, a query or all queries; tables (TSV, including a 26-column full table), XML, pairwise text and JSON
+- Downloads of full hit sequences, aligned regions and alignments (FASTA) for one hit, the selected hits, a query or all queries; HSPs as GFF3 or BED for genome browsers; tables (TSV, including a 26-column full table), XML, pairwise text and JSON
 - Fast with large results (hundreds of hits per query); usable without JavaScript; keyboard and screen reader friendly; dark mode and print styles; graphics export as SVG or PNG
+
+**Without a Django project**
+
+- `django-blastkit serve FOLDER` serves a folder of BLAST databases or FASTA files with one command
+- `django-blastkit makedb` builds a BLAST database from a FASTA file, choosing the options for you
 
 **For site developers**
 
-- Hits linked to your own pages through a simple `hit_url` setting
+- Hits linked to your own pages through a simple `hit_url` setting, and your own hit columns (gene names, expression...) and genome browser links from a `hit_annotator` function
+- A JSON API to submit searches and fetch results from programs; per-client rate limits
 - Overridable templates that use your site's base template; Bootstrap 5 markup and CSS variables for the colours; no JavaScript libraries or build step
 - Startup checks for the BLAST+ installation and database files, plus a database checking command
 - **Depends only on Django.** Requires a local NCBI BLAST+ installation.

@@ -69,7 +69,8 @@ release may contain incompatible changes; they are listed under "Upgrade notes".
 - Sites that override `blastkit/includes/hit_table.html` or
   `blastkit/includes/alignment.html` show the `hit_annotator` columns only once the page
   script has loaded; see the default templates (`report_columns`, `hit.extra_cells`,
-  `hsp.links`) to add them to the server-rendered part.
+  `hsp.links`) to add them to the server-rendered part. Their cells, and those of the
+  Database column, have the `bk-extra` and `bk-db` classes, which keep them on one line.
 - Rate limits are on by default. Behind a reverse proxy, all users share the proxy's
   address until you set `CLIENT_IP_HEADER` (see the deployment guide); to keep the old
   behaviour, set `"RATE_LIMIT": None`.

@@ -219,6 +219,7 @@ def test_search(client):
     page = client.get(f"/blast/job/{job.pk}/").content.decode()
     assert "E-values are computed for each database separately." in page
     assert '<th scope="col">Database</th>' in page
+    assert '<td class="bk-db" title="Synthetic transcripts">Synthetic transcripts</td>' in page
     assert "Databases:</span> Synthetic transcripts, Duplicate IDs" in page
     assert f"/blast/job/{job.pk}/download/xml/?db=dup" in page
     data = json.loads(page.split('id="bk-result-data" type="application/json">')[1].split("<")[0])
