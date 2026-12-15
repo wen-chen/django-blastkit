@@ -69,7 +69,7 @@ same gene, matched exon by exon.
 
 ## Hit table
 
-![The hit table filtered for "tp53", with three hits selected](images/hit-table.png)
+![The hit table filtered for "tp53", with three hits selected; the Gene, RefSeq and Aligned % columns are added by the demo site](images/hit-table.png)
 
 - **Sort** by clicking a column title: the first click puts the best hits first, the
   second reverses the order, and the third returns to BLAST's order.
@@ -84,10 +84,13 @@ same gene, matched exon by exon.
   page when the site has set this up (for example a ZFLNC transcript page or the NCBI
   record).
 - Some sites add **their own columns**, such as a gene name or an expression value, and
-  links to a genome browser next to each HSP. Number columns can be sorted, and the text
-  filter also searches these columns. They are included in the full table download.
+  links to a genome browser next to each HSP (see the next section). Number columns can
+  be sorted, and the text filter also searches these columns. They are included in the
+  full table download.
 
-Long tables stay fast: only the rows near the window are drawn as you scroll.
+Long descriptions and other long cells are cut short; hover over one to read all of it.
+When the table is wider than the window, scroll it sideways. Long tables stay fast: only
+the rows near the window are drawn as you scroll.
 
 ## Alignments
 
@@ -114,7 +117,15 @@ coordinates are left out.
 Coordinates follow the sequence: on the minus strand the hit coordinates decrease, and in
 translated searches (blastx, tblastn) each amino acid spans three nucleotides.
 
+![An alignment card with the site's own columns and a link to NCBI's sequence viewer after the HSP](images/hit-extras.png)
+
+On sites that add their own columns, the card lists them under the hit's description, and
+links such as "NCBI viewer" or "Genome browser" after an HSP's numbers open that region
+elsewhere.
+
 ## Several databases
+
+![The hit table of a search in ZFLNC and RefSeq: a Database column says where each hit comes from](images/databases.png)
 
 When you search several databases, BLAST searches each of them with the same settings,
 and the results are combined: for every query, the hits of all databases are ranked by
@@ -205,6 +216,8 @@ Hover over a sequence to show only its bands, or over a band for the HSP's numbe
 hits and 60 sequences in all; for larger searches it says so.
 
 ## Search history
+
+![The History page with three searches, each with Open, Edit search and Remove](images/history.png)
 
 The **History** page (linked next to the search form's title and at the top of the
 results) lists the last 20 searches made in your browser: when, with which database and
