@@ -177,7 +177,7 @@ refused with a message asking the user to run the search again.
 | ID | Meaning |
 |---|---|
 | `blastkit.E001` | `DATABASES` is empty. |
-| `blastkit.E002` | A database entry is invalid (duplicate or invalid key, missing keys, wrong type, several defaults of one type, `sequences` other than `"auto"` or `False`). |
+| `blastkit.E002` | A database entry is invalid (duplicate or invalid key, missing keys, wrong type, several defaults of one type, `sequences` other than `"auto"` or `False`, a database name with spaces). |
 | `blastkit.E003` | Database files not found. |
 | `blastkit.E004` | BLAST+ programs not found, or `blastn -version` fails. |
 | `blastkit.E005` | `JOB_DIR` is inside a publicly served directory. |

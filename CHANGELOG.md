@@ -63,6 +63,14 @@ release may contain incompatible changes; they are listed under "Upgrade notes".
 - The BLAST XML, pairwise text and BLAST JSON downloads no longer show where the
   database is on the server: BLAST+ now runs in the database's folder and gets only its
   name. Results of earlier versions keep the full path in these downloads.
+- Databases in folders whose path contains spaces (for example "My Data") can be
+  searched, built and used for full sequence downloads. BLAST+ cannot use database
+  names with spaces: `makedb` replaces them with `_`, and such a name in `DATABASES` is
+  reported by `manage.py check` (`blastkit.E002`).
+- A `hit_url` module that raises an error while it is imported no longer breaks the
+  result page; like a missing module, it only leaves the links out.
+- Two downloads of the same format requested at the same time no longer interfere with
+  each other.
 
 ### Upgrade notes
 

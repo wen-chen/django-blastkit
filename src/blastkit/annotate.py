@@ -176,6 +176,10 @@ def safe_url(value: Any) -> str | None:
     if not isinstance(value, str) or not value.strip():
         return None
     url = value.strip()
+    # Browsers drop control characters, so "\x01javascript:" would run as javascript: where
+    # urlsplit (some Python versions) sees no scheme at all.
+    if any(ord(char) < 0x20 or ord(char) == 0x7F for char in url):
+        return None
     try:
         scheme = urlsplit(url).scheme.lower()
     except ValueError:

@@ -436,6 +436,8 @@ def test_get_annotator():
         ("link", {"url": " /a ", "text": 5}, {"text": "5", "url": "/a"}),
         ("link", {"url": "javascript:alert(1)", "text": "x"}, None),
         ("link", {"url": "data:text/html,x"}, None),
+        ("link", {"url": "\x01javascript:alert(1)"}, None),
+        ("link", {"url": "/a\tb"}, None),
         ("link", {"url": "http://[bad"}, None),
         ("link", {"url": ""}, None),
         ("link", {"text": "x"}, None),
