@@ -326,7 +326,7 @@ def fake_runs(monkeypatch, stderr=""):
         archive.write_text("archive")
         return runner.RunResult(command=[], returncode=0, stdout="", stderr=stderr)
 
-    def format_archive(archive, fmt, output, timeout=None):
+    def format_archive(archive, fmt, output, database=None, timeout=None):
         output.write_text((DATA / "json" / "blastn.json").read_text())
         return runner.RunResult(command=[], returncode=0, stdout="", stderr="")
 

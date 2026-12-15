@@ -115,10 +115,31 @@ def _environment() -> dict[str, str]:
     return env
 
 
-def _run(command: list[str], timeout: float | None) -> RunResult:
+def _absolute(path: str | Path) -> str:
+    return os.path.abspath(path)
+
+
+def _in_database_directory(database: Path | None) -> tuple[str | None, str | None]:
+    """The directory to run BLAST+ in, and the name to give ``-db``, for *database*.
+
+    BLAST+ copies the ``-db`` value into its archive and from there into the XML, text and
+    JSON downloads; running in the database's directory with only its name keeps server
+    paths out of them. blast_formatter must then run in the same directory to find the
+    database again (archives of older versions hold the full path, which still works).
+    """
+    if database is None:
+        return None, None
+    path = Path(_absolute(database))
+    return str(path.parent), path.name
+
+
+def _run(command: list[str], timeout: float | None, cwd: str | None = None) -> RunResult:
+    if cwd is not None and os.sep in command[0]:
+        command = [_absolute(command[0]), *command[1:]]
     try:
         completed = subprocess.run(
             command,
+            cwd=cwd,
             env=_environment(),
             capture_output=True,
             text=True,
@@ -206,35 +227,42 @@ def run_search(
         raise ValueError("Give either a database or a subject file.")
     timeout = settings.TIMEOUT if timeout is None else timeout
     threads = settings.THREADS if threads is None else threads
-    command = [executable(program), *arguments, "-query", str(query)]
+    cwd, name = _in_database_directory(database)
+    command = [executable(program), *arguments, "-query", _absolute(query)]
     if subject is not None:
         # BLAST+ ignores -num_threads with -subject (and warns about it).
-        command += ["-subject", str(subject)]
+        command += ["-subject", _absolute(subject)]
     else:
-        command += ["-db", str(database), "-num_threads", str(int(threads))]
-    command += ["-out", str(archive), "-outfmt", ARCHIVE_FORMAT]
-    return _check(_run(command, timeout), program)
+        command += ["-db", name, "-num_threads", str(int(threads))]
+    command += ["-out", _absolute(archive), "-outfmt", ARCHIVE_FORMAT]
+    return _check(_run(command, timeout, cwd), program)
 
 
 def format_archive(
-    archive: Path, fmt: str, output: Path, *, timeout: float | None = None
+    archive: Path,
+    fmt: str,
+    output: Path,
+    *,
+    database: Path | None = None,
+    timeout: float | None = None,
 ) -> RunResult:
     """Convert an ASN.1 archive into one of :data:`DOWNLOAD_FORMATS` with blast_formatter.
 
-    Needs the original database to still be in place.
+    Needs the original *database* (the path given to :func:`run_search`) to still be in
+    place; leave it out for a search with target sequences.
     """
     outfmt = DOWNLOAD_FORMATS[fmt][0]
     timeout = settings.TIMEOUT if timeout is None else timeout
     command = [
         executable("blast_formatter"),
         "-archive",
-        str(archive),
+        _absolute(archive),
         "-outfmt",
         outfmt,
         "-out",
-        str(output),
+        _absolute(output),
     ]
-    result = _check(_run(command, timeout), "blast_formatter")
+    result = _check(_run(command, timeout, _in_database_directory(database)[0]), "blast_formatter")
     if fmt in HEADERS:
         _prepend(output, HEADERS[fmt])
     return result

@@ -183,7 +183,9 @@ def execute(job_id) -> Job:
             **target,
         )
         warnings = result.stderr
-        formatted = runner.format_archive(job.archive_path, "json", job.json_path)
+        formatted = runner.format_archive(
+            job.archive_path, "json", job.json_path, database=target.get("database")
+        )
         warnings += formatted.stderr
         if warnings.strip():
             job.stderr_path.write_text(warnings, encoding="utf-8")
@@ -235,7 +237,10 @@ def _execute_each(job: Job) -> Job:
                 archive=directory / job.archive_path.name,
             )
             formatted = runner.format_archive(
-                directory / job.archive_path.name, "json", directory / job.json_path.name
+                directory / job.archive_path.name,
+                "json",
+                directory / job.json_path.name,
+                database=database.path.resolve(),
             )
         except runner.BlastError as exc:
             title = database.title if database is not None else key
@@ -477,7 +482,12 @@ def _output_file(job: Job, fmt: str, database: str | None) -> Path:
         )
     partial = job.output_path(extension + ".part")
     try:
-        runner.format_archive(job.archive_path, fmt, partial)
+        runner.format_archive(
+            job.archive_path,
+            fmt,
+            partial,
+            database=None if job.is_subject_search else database.path.resolve(),
+        )
     except runner.BlastError as exc:
         partial.unlink(missing_ok=True)
         logger.error("Formatting job %s as %s failed: %s", job.pk, fmt, exc.detail)
@@ -535,7 +545,9 @@ def _database_output(job: Job, number: int, key: str, fmt: str) -> Path:
         )
     partial = path.with_name(path.name + ".part")
     try:
-        runner.format_archive(directory / job.archive_path.name, fmt, partial)
+        runner.format_archive(
+            directory / job.archive_path.name, fmt, partial, database=database.path.resolve()
+        )
     except runner.BlastError as exc:
         partial.unlink(missing_ok=True)
         logger.error("Formatting job %s (%s) as %s failed: %s", job.pk, key, fmt, exc.detail)
