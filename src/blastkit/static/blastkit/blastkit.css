@@ -21,7 +21,15 @@
   white-space: nowrap;
 }
 
-/* Columns from a hit_annotator: one line each; the description gives way to them. */
+/* Database (several databases) and hit_annotator columns: one line each, with the full
+   text as a tooltip; the description gives way to them. */
+.bk .bk-hits .bk-db {
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .bk .bk-hits .bk-extra {
   max-width: 14rem;
   overflow: hidden;
@@ -29,7 +37,7 @@
   white-space: nowrap;
 }
 
-.bk .bk-hits:has(.bk-extra) .bk-description {
+.bk .bk-hits:has(.bk-extra, .bk-db) .bk-description {
   max-width: 18rem;
 }
 
@@ -529,6 +537,7 @@
   }
 
   .bk .bk-hits .bk-description,
+  .bk .bk-hits .bk-db,
   .bk .bk-hits .bk-extra {
     max-width: none;
     white-space: normal;

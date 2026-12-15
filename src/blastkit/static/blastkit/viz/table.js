@@ -319,13 +319,14 @@ export class HitTable {
       }
     });
     const id = hit.url ? h("a", { href: hit.url, target: "_blank", rel: "noopener" }, hit.id) : hit.id;
+    const db = this.dbTitles ? this.dbTitles.get(hit.db) || hit.db : null;
     return h(
       "tr",
       { class: selected ? "bk-selected" : null, "data-bk-num": hit.num },
       h("td", { class: "bk-select-col" }, checkbox),
       h("td", {}, numLink),
       h("td", { class: "font-monospace text-nowrap" }, id),
-      this.dbTitles ? h("td", { class: "text-nowrap" }, this.dbTitles.get(hit.db) || hit.db) : null,
+      db === null ? null : h("td", { class: "bk-db", title: db }, db),
       h("td", { class: "bk-description", title: hit.description }, hit.description),
       h("td", { class: "text-end" }, t.score),
       h("td", { class: "text-end text-nowrap" }, t.evalue),
