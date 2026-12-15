@@ -150,7 +150,7 @@ class TestRealBlast:
         )
         assert archive.stat().st_size > 0
         out = tmp_path / "result.json"
-        runner.format_archive(archive, "json", out)
+        runner.format_archive(archive, "json", out, database=db(database))
         data = json.loads(out.read_text())
         assert data["BlastOutput2"][0]["report"]["program"] == program
         hits = data["BlastOutput2"][0]["report"]["results"]["search"]["hits"]
@@ -168,11 +168,51 @@ class TestRealBlast:
             archive=archive,
         )
         out = tmp_path / f"result.{fmt}"
-        runner.format_archive(archive, fmt, out)
+        runner.format_archive(archive, fmt, out, database=db("nucl"))
         text = out.read_text()
         assert {"tsv": "q_exact\tseq03", "xml": "<BlastOutput>", "txt": "BLASTN 2.17.0"}[
             fmt
         ] in text
+        # Only the database's name, not where it is on the server.
+        assert str(db("nucl").parent) not in text
+        if fmt == "xml":
+            assert "<BlastOutput_db>nucl</BlastOutput_db>" in text
+
+    def test_archive_with_full_path(self, tmp_path):
+        """Archives of versions before 0.3.0 name the database by its full path."""
+        archive = tmp_path / "result.asn"
+        command = [
+            runner.executable("blastn"),
+            *SearchParameters(program="blastn").validate().build_arguments(),
+            "-query",
+            str(DATA / "query_nucl.fa"),
+            "-db",
+            str(db("nucl")),
+            "-out",
+            str(archive),
+            "-outfmt",
+            runner.ARCHIVE_FORMAT,
+        ]
+        assert runner._run(command, 60).returncode == 0
+        out = tmp_path / "result.tsv"
+        runner.format_archive(archive, "tsv", out, database=db("nucl"))
+        assert "q_exact\tseq03" in out.read_text()
+
+    def test_relative_paths(self, tmp_path, monkeypatch):
+        """Paths are made absolute, since BLAST+ runs in the database's directory."""
+        monkeypatch.chdir(tmp_path)
+        params = SearchParameters(program="blastn").validate()
+        runner.run_search(
+            "blastn",
+            params.build_arguments(),
+            query=Path(os.path.relpath(DATA / "query_nucl.fa")),
+            database=Path(os.path.relpath(db("nucl"))),
+            archive=Path("result.asn"),
+        )
+        runner.format_archive(
+            Path("result.asn"), "tsv", Path("out.tsv"), database=Path(os.path.relpath(db("nucl")))
+        )
+        assert "q_exact\tseq03" in (tmp_path / "out.tsv").read_text()
 
     def test_presets_run_for_every_task(self, tmp_path):
         """Every program x task x preset combination is accepted by BLAST+ (spec section 3)."""
@@ -216,7 +256,7 @@ class TestRealBlast:
         # databases for ~10 s (jobs check the database before formatting; see jobs.py).
         os.remove(copy / "nucl.nsq")
         with pytest.raises(runner.BlastDatabaseError):
-            runner.format_archive(archive, "tsv", tmp_path / "out.tsv")
+            runner.format_archive(archive, "tsv", tmp_path / "out.tsv", database=copy / "nucl")
 
     def test_missing_database(self, tmp_path):
         params = SearchParameters(program="blastn").validate()

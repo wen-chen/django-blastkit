@@ -58,6 +58,12 @@ release may contain incompatible changes; they are listed under "Upgrade notes".
   "Data" table lists the hits. Drawn for up to 10 queries with hits and 60 sequences.
   Its colours are the new `--bk-chord-*` CSS variables.
 
+### Fixed
+
+- The BLAST XML, pairwise text and BLAST JSON downloads no longer show where the
+  database is on the server: BLAST+ now runs in the database's folder and gets only its
+  name. Results of earlier versions keep the full path in these downloads.
+
 ### Upgrade notes
 
 - Run `python manage.py migrate` (new fields `Job.client`, `Job.subject_count`,

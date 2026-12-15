@@ -122,8 +122,9 @@ def test_form_errors():
 def test_run_search_arguments(monkeypatch, tmp_path):
     seen = {}
 
-    def fake_run(command, timeout):
+    def fake_run(command, timeout, cwd=None):
         seen["command"] = command
+        seen["cwd"] = cwd
         return runner.RunResult(command=command, returncode=0, stdout="", stderr="")
 
     monkeypatch.setattr(runner, "_run", fake_run)
@@ -133,6 +134,7 @@ def test_run_search_arguments(monkeypatch, tmp_path):
     command = seen["command"]
     assert command[command.index("-subject") + 1] == str(tmp_path / "s.fa")
     assert "-db" not in command and "-num_threads" not in command
+    assert seen["cwd"] is None
     with pytest.raises(ValueError, match="either"):
         runner.run_search("blastn", [], query=tmp_path / "q.fa", archive=tmp_path / "a")
 
