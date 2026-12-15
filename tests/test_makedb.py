@@ -29,6 +29,7 @@ def test_default_output_and_names(tmp_path):
     assert default_output(tmp_path / "transcripts.fa") == tmp_path / "transcripts"
     assert default_output(tmp_path / "transcripts.fasta.gz") == tmp_path / "transcripts"
     assert default_output(tmp_path / "genome") == tmp_path / "genome"
+    assert default_output(tmp_path / "my  genes.fa") == tmp_path / "my_genes"
     assert is_fasta_name(Path("x.FA")) and is_fasta_name(Path("x.faa.gz"))
     assert not is_fasta_name(Path("x.txt")) and not is_fasta_name(Path("x.gz"))
 
@@ -88,6 +89,32 @@ def test_parse_seqids_falls_back_when_makeblastdb_rejects_the_ids(tmp_path, monk
     with pytest.raises(runner.BlastFailedError):
         build_database(fasta, parse_seqids=True, force=True)
     assert calls == [True]
+
+
+def test_spaces_without_symlinks_or_with_a_spaced_temporary_folder(tmp_path, monkeypatch):
+    folder = tmp_path / "My Data"
+    folder.mkdir()
+    fasta = write(folder / "in.fa", NUC)
+    seen = {}
+
+    def fake(source, out, db_type, *, title, parse_seqids):
+        seen["source"] = source.read_text()
+        (out.parent / f"{out.name}.nin").write_text("")
+
+    def no_symlinks(*args):
+        raise OSError("not allowed")
+
+    monkeypatch.setattr(runner, "makeblastdb", fake)
+    monkeypatch.setattr(makedb.os, "symlink", no_symlinks)
+    build_database(fasta)
+    assert seen["source"] == NUC  # copied instead
+    assert (folder / "in.nin").is_file()
+
+    spaced_tmp = tmp_path / "temp files"
+    spaced_tmp.mkdir()
+    monkeypatch.setattr(makedb.tempfile, "tempdir", str(spaced_tmp))
+    with pytest.raises(MakeDbError, match="set TMPDIR"):
+        build_database(fasta, force=True)
 
 
 def test_parse_seqids_problems(tmp_path):
@@ -154,6 +181,35 @@ class TestWithBlast:
         assert result.db_type == "protein" and result.path == tmp_path / "prot"
         assert runner.database_info(tmp_path / "prot", "protein").sequences == 1
         assert not list(tmp_path.glob(".blastkit-makedb-*"))  # temporary file removed
+
+    def test_folders_with_spaces(self, tmp_path):
+        """BLAST+ splits names at spaces: everything still works in "My Data/"."""
+        folder = tmp_path / "My Data"
+        folder.mkdir()
+        fasta = write(folder / "my genes.fa", NUC)
+        result = build_database(fasta)
+        assert result.path == folder / "my_genes" and result.parse_seqids
+        assert not list(folder.glob(".blastkit-makedb-*"))
+        info = runner.database_info(folder / "my_genes", "nucleotide")
+        assert (info.sequences, info.title) == (2, "my_genes") and info.has_seqids
+        with pytest.raises(MakeDbError, match="names with spaces"):
+            build_database(fasta, folder / "my genes")
+
+        archive = tmp_path / "result.asn"
+        runner.run_search(
+            "blastn",
+            ["-task", "blastn"],
+            query=fasta,
+            database=folder / "my_genes",
+            archive=archive,
+        )
+        out = folder / "hits.tsv"
+        runner.format_archive(archive, "tsv", out, database=folder / "my_genes")
+        assert out.read_text().startswith("tx1\ttx1\t")
+        entries = write(folder / "ids.txt", "tx2\n")
+        sequences = folder / "seqs.txt"
+        runner.fetch_sequences(folder / "my_genes", "nucleotide", sequences, entries=entries)
+        assert sequences.read_text().strip() == "TTGACCGTAGGCTAGCTAGGATCGATCGTAG"
 
     def test_command_output(self, tmp_path, capsys):
         fasta = write(tmp_path / "dup.fa", NUC + ">tx1\nACGTTGCA\n")

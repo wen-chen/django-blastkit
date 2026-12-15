@@ -133,9 +133,15 @@ def _in_database_directory(database: Path | None) -> tuple[str | None, str | Non
     return str(path.parent), path.name
 
 
-def _run(command: list[str], timeout: float | None, cwd: str | None = None) -> RunResult:
+def _for_directory(command: list[str], cwd: str | None) -> list[str]:
+    """*command* with a relative program path made absolute, to run in *cwd*."""
     if cwd is not None and os.sep in command[0]:
-        command = [_absolute(command[0]), *command[1:]]
+        return [_absolute(command[0]), *command[1:]]
+    return command
+
+
+def _run(command: list[str], timeout: float | None, cwd: str | None = None) -> RunResult:
+    command = _for_directory(command, cwd)
     try:
         completed = subprocess.run(
             command,
@@ -297,14 +303,15 @@ def fetch_sequences(
     ``<OID> <sequence>`` (for databases built without ``-parse_seqids``).
     """
     dbtype = "nucl" if db_type == "nucleotide" else "prot"
-    command = [executable("blastdbcmd"), "-db", str(database), "-dbtype", dbtype]
+    cwd, name = _in_database_directory(database)
+    command = [executable("blastdbcmd"), "-db", name, "-dbtype", dbtype]
     if entries is None:
         command += ["-entry", "all", "-outfmt", SCAN_FORMAT]
     else:
-        command += ["-entry_batch", str(entries), "-outfmt", ENTRY_FORMAT]
-    command += ["-out", str(output)]
+        command += ["-entry_batch", _absolute(entries), "-outfmt", ENTRY_FORMAT]
+    command += ["-out", _absolute(output)]
     timeout = settings.SEQUENCE_TIMEOUT if timeout is None else timeout
-    return _check(_run(command, timeout), "blastdbcmd")
+    return _check(_run(command, timeout, cwd), "blastdbcmd")
 
 
 @dataclass
@@ -320,11 +327,13 @@ class DatabaseInfo:
         return bool(self.first_id) and not self.first_id.startswith(("gnl|BL_ORD_ID|", "BL_ORD"))
 
 
-def _first_line(command: list[str], timeout: float) -> str:
+def _first_line(command: list[str], timeout: float, cwd: str | None = None) -> str:
     """First line of a command's output; the process is stopped after that line."""
+    command = _for_directory(command, cwd)
     try:
         process = subprocess.Popen(
             command,
+            cwd=cwd,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
             text=True,
@@ -408,12 +417,13 @@ def makeblastdb(
 def database_info(path: Path, db_type: str, *, timeout: float = 60) -> DatabaseInfo:
     """Summary of a BLAST database via ``blastdbcmd`` (used by ``blastkit_checkdb``)."""
     dbtype = "nucl" if db_type == "nucleotide" else "prot"
-    base = [executable("blastdbcmd"), "-db", str(path), "-dbtype", dbtype]
-    info = _check(_run([*base, "-info"], timeout), "blastdbcmd")
+    cwd, name = _in_database_directory(path)
+    base = [executable("blastdbcmd"), "-db", name, "-dbtype", dbtype]
+    info = _check(_run([*base, "-info"], timeout, cwd), "blastdbcmd")
     count = _INFO_COUNT_RE.search(info.stdout)
     title = _INFO_TITLE_RE.search(info.stdout)
     version = _INFO_VERSION_RE.search(info.stdout)
-    first_id = _first_line([*base, "-entry", "all", "-outfmt", "%i"], timeout)
+    first_id = _first_line([*base, "-entry", "all", "-outfmt", "%i"], timeout, cwd)
     return DatabaseInfo(
         title=title.group(1).strip() if title else "",
         sequences=int(count.group(1).replace(",", "")) if count else 0,
