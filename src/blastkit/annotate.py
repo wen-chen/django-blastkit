@@ -317,8 +317,8 @@ def annotate_report(job: Job, report: Report) -> ReportAnnotations:
             continue
         try:
             func = get_annotator(database.hit_annotator)
-        except ImportError as exc:
-            logger.warning("Cannot import hit_annotator for database %r: %s", key, exc)
+        except Exception as exc:  # ImportError, or any error raised by the module itself
+            logger.warning("Cannot import hit_annotator for database %r: %r", key, exc)
             continue
         nucleotide = database.type == NUCLEOTIDE
         hits = [

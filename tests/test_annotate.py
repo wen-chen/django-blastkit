@@ -157,6 +157,7 @@ def test_no_hits(done_job, use_annotator):
     [
         ("tests.annotators.broken", "RuntimeError('boom')"),
         ("tests.annotators.missing", "Cannot import hit_annotator"),
+        ("tests.broken_import.annotate", "broken at import"),
         ("tests.annotators.nothing", None),
     ],
 )
@@ -340,6 +341,8 @@ def test_check(blastkit_settings, tmp_path):
     messages = checks.check_databases()
     assert [m.id for m in messages] == ["blastkit.W003"]
     assert "hit_annotator of database 'a'" in messages[0].msg
+    blastkit_settings(DATABASES=[{**base, "hit_annotator": "tests.broken_import.annotate"}])
+    assert [m.id for m in checks.check_databases()] == ["blastkit.W003"]
     blastkit_settings(DATABASES=[{**base, "hit_annotator": 42}])
     assert [m.id for m in checks.check_databases()] == ["blastkit.W003"]
     blastkit_settings(DATABASES=[{**base, "hit_annotator": annotators.genes}])

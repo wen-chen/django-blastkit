@@ -302,7 +302,7 @@ def run_queued(client, **values):
     return job
 
 
-@pytest.mark.parametrize("problem", ["parameters", "unexpected", "prepare"])
+@pytest.mark.parametrize("problem", ["parameters", "unexpected", "prepare", "prepare-unexpected"])
 def test_execute_errors(client, worker_backend, monkeypatch, problem):
     job = run_queued(client)
     if problem == "parameters":
@@ -313,7 +313,9 @@ def test_execute_errors(client, worker_backend, monkeypatch, problem):
         fake_runs(monkeypatch)
 
         def broken(job, report=None):
-            raise viewdata.PrepareError("broken")
+            if problem == "prepare":
+                raise viewdata.PrepareError("broken")
+            raise RuntimeError("broken")  # for example from a hit_annotator module
 
         monkeypatch.setattr(viewdata, "prepare", broken)
     job = jobs.execute(job.pk)

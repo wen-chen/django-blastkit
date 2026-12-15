@@ -69,7 +69,7 @@ def check_databases(app_configs: Any = None, **kwargs: Any) -> list[Any]:
         if db.hit_url:
             try:
                 get_callable(db.hit_url)
-            except ImportError as exc:
+            except Exception as exc:  # ImportError, or an error raised by the module
                 messages.append(
                     Warning(
                         f"hit_url of database {db.key!r} cannot be imported: {exc}",
@@ -79,7 +79,7 @@ def check_databases(app_configs: Any = None, **kwargs: Any) -> list[Any]:
         if db.hit_annotator:
             try:
                 get_annotator(db.hit_annotator)
-            except ImportError as exc:
+            except Exception as exc:  # ImportError, or an error raised by the module
                 messages.append(
                     Warning(
                         f"hit_annotator of database {db.key!r} cannot be imported: {exc}",

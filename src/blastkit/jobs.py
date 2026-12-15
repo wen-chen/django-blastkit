@@ -265,6 +265,10 @@ def _execute_each(job: Job) -> Job:
         logger.exception("Preparing the results of job %s failed", job.pk)
         _fail(job, exc, f"Preparing the result page failed: {exc}")
         return job
+    except Exception as exc:  # unexpected: still record it so the job does not hang
+        logger.exception("BLAST job %s raised an unexpected error", job.pk)
+        _fail(job, exc, f"{type(exc).__name__}: {exc}")
+        return job
     job.status = Job.Status.DONE
     job.finished_at = timezone.now()
     job.save(
