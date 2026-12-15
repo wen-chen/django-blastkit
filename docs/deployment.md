@@ -142,6 +142,10 @@ location / {
 BLASTKIT = {..., "CLIENT_IP_HEADER": "HTTP_X_REAL_IP"}
 ```
 
+`X-Real-IP` set this way always holds one address, the one nginx sees. With
+`X-Forwarded-For`, blastkit uses the last address, the one your proxy added; the ones
+before it come from the client and could be anything.
+
 ## Updating a database
 
 Rebuild the database with `makeblastdb` under the same path. Existing results stay
