@@ -335,7 +335,7 @@ export class HitTable {
       this.extraColumns.map((column) => {
         const cell = extraCell(column, hit);
         const content = cell.url ? h("a", { href: cell.url, target: "_blank", rel: "noopener" }, cell.text) : cell.text;
-        return h("td", { class: column.type === "number" ? "text-end" : null }, content);
+        return h("td", { class: column.type === "number" ? "bk-extra text-end" : "bk-extra", title: cell.text || null }, content);
       })
     );
   }

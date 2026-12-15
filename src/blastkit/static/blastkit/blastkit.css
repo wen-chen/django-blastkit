@@ -21,6 +21,18 @@
   white-space: nowrap;
 }
 
+/* Columns from a hit_annotator: one line each; the description gives way to them. */
+.bk .bk-hits .bk-extra {
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bk .bk-hits:has(.bk-extra) .bk-description {
+  max-width: 18rem;
+}
+
 .bk .bk-alignment {
   font-size: 0.8125rem;
   line-height: 1.35;
@@ -516,7 +528,8 @@
     list-style: none;
   }
 
-  .bk .bk-hits .bk-description {
+  .bk .bk-hits .bk-description,
+  .bk .bk-hits .bk-extra {
     max-width: none;
     white-space: normal;
   }
