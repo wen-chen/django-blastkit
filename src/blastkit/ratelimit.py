@@ -34,13 +34,17 @@ class Limited(Exception):
 
 
 def client_address(request) -> str:
-    """The client's IP address: ``REMOTE_ADDR``, or the first address in the
-    ``CLIENT_IP_HEADER`` (set by a trusted reverse proxy)."""
+    """The client's IP address: ``REMOTE_ADDR``, or the last address in the
+    ``CLIENT_IP_HEADER`` (set by a trusted reverse proxy).
+
+    The last one: a proxy appends the address it sees to an ``X-Forwarded-For`` the
+    client sent (nginx's ``$proxy_add_x_forwarded_for``), so earlier ones can be made up.
+    """
     header = settings.CLIENT_IP_HEADER
     if header:
-        first = request.META.get(header, "").split(",")[0].strip()
-        if first:
-            return first
+        last = request.META.get(header, "").split(",")[-1].strip()
+        if last:
+            return last
     return request.META.get("REMOTE_ADDR", "") or ""
 
 

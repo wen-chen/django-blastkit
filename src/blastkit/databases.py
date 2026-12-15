@@ -73,6 +73,11 @@ class Database:
             raise DatabaseConfigError(
                 f"Database {key!r} has type {config['type']!r}; expected 'nucleotide' or 'protein'."
             )
+        if any(char.isspace() for char in Path(config["path"]).name):
+            raise DatabaseConfigError(
+                f"Database {key!r}: BLAST+ cannot use database names with spaces "
+                f"({Path(config['path']).name!r}); rename its files."
+            )
         sequences = config.get("sequences", SEQUENCES_AUTO)
         if sequences is not False and sequences != SEQUENCES_AUTO:
             raise DatabaseConfigError(

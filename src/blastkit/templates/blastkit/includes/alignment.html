@@ -10,7 +10,7 @@
   <div class="small text-body-secondary mb-2 d-flex flex-wrap gap-3">
     {% if report_databases %}<span>{% translate "Database" %}: {{ hit.db_title }}</span>{% endif %}
     <span>{% translate "Length" %}: {{ hit.length }}</span>
-    {% if sequence_mode and sequence_mode != "none" %}<a href="{% url 'blastkit:sequence' job.pk query_index hit.num %}?download=1">{% translate "FASTA" %}</a>{% endif %}
+    {% if sequence_mode and sequence_mode != "none" and hit.full_sequence %}<a href="{% url 'blastkit:sequence' job.pk query_index hit.num %}?download=1">{% translate "FASTA" %}</a>{% endif %}
     <a href="{% url 'blastkit:alignment_fasta' job.pk %}?hits={{ query_index }}.{{ hit.num }}">{% translate "Alignment" %}</a>
   </div>
   {% if hit.extra_cells %}<ul class="list-inline small mb-2 bk-hit-extra">{% for cell in hit.extra_cells %}{% if cell.text %}<li class="list-inline-item"><span class="text-body-secondary">{{ cell.label }}:</span> {% if cell.url %}<a href="{{ cell.url }}" target="_blank" rel="noopener">{{ cell.text }}</a>{% else %}{{ cell.text }}{% endif %}</li>{% endif %}{% endfor %}</ul>{% endif %}

@@ -92,7 +92,7 @@ A key you leave out keeps its default; `None` turns that limit off, and
 
 | Setting | Default | Description |
 |---|---|---|
-| `CLIENT_IP_HEADER` | `None` | The `request.META` key that holds the client's address when the site runs behind a reverse proxy, such as `"HTTP_X_FORWARDED_FOR"` or `"HTTP_X_REAL_IP"` (the first address in the header is used). Set it only if your proxy sets this header; otherwise clients could send it themselves to avoid the limits. `None`: use `REMOTE_ADDR`. |
+| `CLIENT_IP_HEADER` | `None` | The `request.META` key that holds the client's address when the site runs behind a reverse proxy, such as `"HTTP_X_REAL_IP"` or `"HTTP_X_FORWARDED_FOR"`. When the header lists several addresses, the last one is used: the one your proxy added (clients can put any addresses before it). Set it only if your proxy sets this header; otherwise clients could send it themselves to avoid the limits. With more than one proxy (for example a CDN in front of nginx), use a header that the outermost proxy sets to the client's address. `None`: use `REMOTE_ADDR`. |
 
 blastkit does not store IP addresses: each job keeps a keyed hash of the address
 (`Job.client`, made with your `SECRET_KEY`). An IPv6 address counts as its /64 network,
@@ -177,7 +177,7 @@ refused with a message asking the user to run the search again.
 | ID | Meaning |
 |---|---|
 | `blastkit.E001` | `DATABASES` is empty. |
-| `blastkit.E002` | A database entry is invalid (duplicate or invalid key, missing keys, wrong type, several defaults of one type, `sequences` other than `"auto"` or `False`). |
+| `blastkit.E002` | A database entry is invalid (duplicate or invalid key, missing keys, wrong type, several defaults of one type, `sequences` other than `"auto"` or `False`, a database name with spaces). |
 | `blastkit.E003` | Database files not found. |
 | `blastkit.E004` | BLAST+ programs not found, or `blastn -version` fails. |
 | `blastkit.E005` | `JOB_DIR` is inside a publicly served directory. |

@@ -264,6 +264,16 @@ def test_sequences_unavailable_in_one_database(client, blastkit_settings, settin
     assert "not available for Duplicate IDs" in body(response)
     nucl_only = body(client.get(f"/blast/job/{job.pk}/sequence/0/2/"))
     assert nucl_only.startswith(">seq03 ")
+    # The page offers full sequences only for the hits of the database that has them
+    page = client.get(f"/blast/job/{job.pk}/").content.decode()
+    data = json.loads(page.split('id="bk-result-data" type="application/json">')[1].split("<")[0])
+    assert data["sequences"]["mode"] == "direct"
+    assert data["sequences"]["modes"] == {"nucl": "direct", "dup": "none"}
+    report = jobs.load_report(job)
+    for query in report.queries:
+        for hit in query.hits:
+            fasta = f"/blast/job/{job.pk}/sequence/{query.index - 1}/{hit.num}/?download=1"
+            assert (fasta in page) == (hit.db_key == "nucl"), (hit.db_key, hit.num)
     databases[0]["sequences"] = False
     blastkit_settings(DATABASES=databases)
     page = client.get(f"/blast/job/{job.pk}/").content.decode()
@@ -302,7 +312,7 @@ def run_queued(client, **values):
     return job
 
 
-@pytest.mark.parametrize("problem", ["parameters", "unexpected", "prepare"])
+@pytest.mark.parametrize("problem", ["parameters", "unexpected", "prepare", "prepare-unexpected"])
 def test_execute_errors(client, worker_backend, monkeypatch, problem):
     job = run_queued(client)
     if problem == "parameters":
@@ -313,7 +323,9 @@ def test_execute_errors(client, worker_backend, monkeypatch, problem):
         fake_runs(monkeypatch)
 
         def broken(job, report=None):
-            raise viewdata.PrepareError("broken")
+            if problem == "prepare":
+                raise viewdata.PrepareError("broken")
+            raise RuntimeError("broken")  # for example from a hit_annotator module
 
         monkeypatch.setattr(viewdata, "prepare", broken)
     job = jobs.execute(job.pk)

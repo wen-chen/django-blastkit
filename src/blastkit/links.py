@@ -69,8 +69,8 @@ def hit_url(hit: Hit, database: Database) -> str | None:
         return None
     try:
         func = get_callable(spec)
-    except ImportError as exc:
-        _warn_once(database.key, "Cannot import hit_url for database %r: %s", database.key, exc)
+    except Exception as exc:  # ImportError, or any error raised by the module itself
+        _warn_once(database.key, "Cannot import hit_url for database %r: %r", database.key, exc)
         return None
 
     if func is None:

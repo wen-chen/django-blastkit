@@ -184,6 +184,7 @@ class Hit:
     url: str | None = None
     db_title: str = ""  # set for searches in several databases
     extra_cells: list[dict[str, Any]] = field(default_factory=list)  # from a hit_annotator
+    full_sequence: bool = True  # whether its database can give the full sequence
 
     @classmethod
     def from_json(cls, data: dict[str, Any], program: str = "", db_key: str = "") -> Hit:

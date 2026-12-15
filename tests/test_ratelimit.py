@@ -42,7 +42,8 @@ def make_jobs(client, count, *, minutes_ago=0, status=Job.Status.DONE):
 def test_client_address(blastkit_settings):
     assert ratelimit.client_address(request()) == "192.0.2.1"
     blastkit_settings(CLIENT_IP_HEADER="HTTP_X_FORWARDED_FOR")
-    forwarded = request(HTTP_X_FORWARDED_FOR="198.51.100.7, 10.0.0.1")
+    # The proxy appends the address it sees; what the client sent comes first.
+    forwarded = request(HTTP_X_FORWARDED_FOR="10.9.9.9, 198.51.100.7")
     assert ratelimit.client_address(forwarded) == "198.51.100.7"
     assert ratelimit.client_address(request()) == "192.0.2.1"  # header missing
 

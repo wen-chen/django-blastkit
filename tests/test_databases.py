@@ -34,6 +34,11 @@ class TestFromConfig:
         with pytest.raises(DatabaseConfigError, match="type"):
             Database.from_config({**BASE, "type": "dna"})
 
+    def test_name_with_spaces(self):
+        with pytest.raises(DatabaseConfigError, match="names with spaces"):
+            Database.from_config({**BASE, "path": "/data/My Data/my genes"})
+        assert Database.from_config({**BASE, "path": "/data/My Data/genes"})
+
     def test_unknown_keys(self):
         with pytest.raises(DatabaseConfigError, match="unknown keys: colour"):
             Database.from_config({**BASE, "colour": "red"})

@@ -10,7 +10,9 @@ import os
 import re
 import shutil
 import socket
-from collections.abc import Sequence
+import tempfile
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from datetime import timedelta
 from pathlib import Path
 
@@ -265,6 +267,10 @@ def _execute_each(job: Job) -> Job:
         logger.exception("Preparing the results of job %s failed", job.pk)
         _fail(job, exc, f"Preparing the result page failed: {exc}")
         return job
+    except Exception as exc:  # unexpected: still record it so the job does not hang
+        logger.exception("BLAST job %s raised an unexpected error", job.pk)
+        _fail(job, exc, f"{type(exc).__name__}: {exc}")
+        return job
     job.status = Job.Status.DONE
     job.finished_at = timezone.now()
     job.save(
@@ -433,10 +439,29 @@ def output_file(job: Job, fmt: str, database: str | None = None) -> Path:
         raise ValueError(f"Unknown format {fmt!r}")
     if job.status != Job.Status.DONE:
         raise JobError(_("This search has no results."))
+    if not job.is_multi_database:
+        database = None  # only one database: ignore ?db=, which would change the full table
     path = _output_file(job, fmt, database)
     if fmt == "tsv-full":
         return _annotated_table(job, path, database or job.database_key)
     return path
+
+
+@contextmanager
+def _replacing(path: Path) -> Iterator[Path]:
+    """A new temporary file next to *path*, moved onto *path* when the block succeeds.
+
+    Each caller gets its own file, so two requests for the same download at once
+    cannot write into one partial file.
+    """
+    fd, name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".part")
+    os.close(fd)
+    partial = Path(name)
+    try:
+        yield partial
+        os.replace(partial, path)
+    finally:
+        partial.unlink(missing_ok=True)
 
 
 def _annotated_table(job: Job, path: Path, database: str) -> Path:
@@ -450,9 +475,8 @@ def _annotated_table(job: Job, path: Path, database: str) -> Path:
     source_time = (viewdata.view_dir(job) / annotate.ANNOTATIONS).stat().st_mtime
     if output.is_file() and output.stat().st_mtime >= source_time:
         return output
-    partial = output.with_name(output.name + ".part")
-    annotate.write_table(path, partial, stored, database=database)
-    partial.replace(output)
+    with _replacing(output) as partial:
+        annotate.write_table(path, partial, stored, database=database)
     return output
 
 
@@ -480,19 +504,17 @@ def _output_file(job: Job, fmt: str, database: str | None) -> Path:
                 "longer be produced. Please run the search again."
             )
         )
-    partial = job.output_path(extension + ".part")
     try:
-        runner.format_archive(
-            job.archive_path,
-            fmt,
-            partial,
-            database=None if job.is_subject_search else database.path.resolve(),
-        )
+        with _replacing(path) as partial:
+            runner.format_archive(
+                job.archive_path,
+                fmt,
+                partial,
+                database=None if job.is_subject_search else database.path.resolve(),
+            )
     except runner.BlastError as exc:
-        partial.unlink(missing_ok=True)
         logger.error("Formatting job %s as %s failed: %s", job.pk, fmt, exc.detail)
         raise JobError(_("This format could not be produced. Please try again later.")) from exc
-    partial.replace(path)
     return path
 
 
@@ -506,16 +528,17 @@ def _multi_output_file(job: Job, fmt: str, database: str | None) -> Path:
             (key, _database_output(job, number, key, fmt))
             for number, key in enumerate(job.keys, start=1)
         ]
-        partial = job.output_path(extension + ".part")
-        merging.merge_tables(
-            tables,
-            partial,
-            columns=_TABLE_COLUMNS[fmt],
-            header=fmt in runner.HEADERS,
-            limit=int(job.parameters.get("max_target_seqs") or settings.DEFAULT_MAX_TARGET_SEQS),
-            query_ids=[query_id for query_id, _description in job.query_ids],
-        )
-        partial.replace(path)
+        with _replacing(path) as partial:
+            merging.merge_tables(
+                tables,
+                partial,
+                columns=_TABLE_COLUMNS[fmt],
+                header=fmt in runner.HEADERS,
+                limit=int(
+                    job.parameters.get("max_target_seqs") or settings.DEFAULT_MAX_TARGET_SEQS
+                ),
+                query_ids=[query_id for query_id, _description in job.query_ids],
+            )
         return path
     if database not in job.keys:
         raise JobError(_("Choose one of the databases of this search."))
@@ -543,14 +566,12 @@ def _database_output(job: Job, number: int, key: str, fmt: str) -> Path:
                 "longer be produced. Please run the search again."
             )
         )
-    partial = path.with_name(path.name + ".part")
     try:
-        runner.format_archive(
-            directory / job.archive_path.name, fmt, partial, database=database.path.resolve()
-        )
+        with _replacing(path) as partial:
+            runner.format_archive(
+                directory / job.archive_path.name, fmt, partial, database=database.path.resolve()
+            )
     except runner.BlastError as exc:
-        partial.unlink(missing_ok=True)
         logger.error("Formatting job %s (%s) as %s failed: %s", job.pk, key, fmt, exc.detail)
         raise JobError(_("This format could not be produced. Please try again later.")) from exc
-    partial.replace(path)
     return path

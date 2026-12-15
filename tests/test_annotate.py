@@ -157,6 +157,7 @@ def test_no_hits(done_job, use_annotator):
     [
         ("tests.annotators.broken", "RuntimeError('boom')"),
         ("tests.annotators.missing", "Cannot import hit_annotator"),
+        ("tests.broken_import.annotate", "broken at import"),
         ("tests.annotators.nothing", None),
     ],
 )
@@ -233,7 +234,8 @@ def test_full_table(done_job, use_annotator):
     source = done_job.output_path("full.tsv")
     rows = [row("q_exact", "seq03"), row("q_rc", "seq12"), row("q_rc", "other"), "short"]
     source.write_text("\n".join([header, *rows]) + "\n")
-    path = jobs.output_file(done_job, "tsv-full")
+    # A database key (?db=) means nothing for one database and cannot change the table
+    path = jobs.output_file(done_job, "tsv-full", "bogus")
     assert path.name == "result.full.annotated.tsv"
     lines = path.read_text().splitlines()
     assert lines[0] == header + "\tgene\texpr\tsite"
@@ -340,6 +342,8 @@ def test_check(blastkit_settings, tmp_path):
     messages = checks.check_databases()
     assert [m.id for m in messages] == ["blastkit.W003"]
     assert "hit_annotator of database 'a'" in messages[0].msg
+    blastkit_settings(DATABASES=[{**base, "hit_annotator": "tests.broken_import.annotate"}])
+    assert [m.id for m in checks.check_databases()] == ["blastkit.W003"]
     blastkit_settings(DATABASES=[{**base, "hit_annotator": 42}])
     assert [m.id for m in checks.check_databases()] == ["blastkit.W003"]
     blastkit_settings(DATABASES=[{**base, "hit_annotator": annotators.genes}])
@@ -432,6 +436,8 @@ def test_get_annotator():
         ("link", {"url": " /a ", "text": 5}, {"text": "5", "url": "/a"}),
         ("link", {"url": "javascript:alert(1)", "text": "x"}, None),
         ("link", {"url": "data:text/html,x"}, None),
+        ("link", {"url": "\x01javascript:alert(1)"}, None),
+        ("link", {"url": "/a\tb"}, None),
         ("link", {"url": "http://[bad"}, None),
         ("link", {"url": ""}, None),
         ("link", {"text": "x"}, None),

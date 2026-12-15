@@ -38,6 +38,8 @@ class TestDatabases:
         base = {"key": "a", "title": "A", "path": tmp_path / "x", "type": "nucleotide"}
         blastkit_settings(DATABASES=[{**base, "hit_url": "tests.hit_urls.nope"}])
         assert ids(checks.check_databases()) == ["blastkit.W003"]
+        blastkit_settings(DATABASES=[{**base, "hit_url": "tests.broken_import.detail"}])
+        assert ids(checks.check_databases()) == ["blastkit.W003"]
         blastkit_settings(DATABASES=[{**base, "hit_url": "tests.hit_urls.detail"}])
         assert checks.check_databases() == []
 

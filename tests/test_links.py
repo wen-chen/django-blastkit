@@ -73,6 +73,7 @@ class TestCallable:
     def test_import_error(self, caplog):
         caplog.set_level(logging.WARNING, logger="blastkit")
         assert links.hit_url(hit(), db("tests.hit_urls.missing")) is None
+        assert links.hit_url(hit(), db("tests.broken_import.detail")) is None
         assert "Cannot import" in caplog.text
 
     def test_exception_is_contained(self, caplog):
