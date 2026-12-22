@@ -48,6 +48,14 @@ def as_dict(hits, database):
     }
 
 
+def gene_links(hits, database):
+    """The "gene" key as a link column (genes() declares it as text)."""
+    return {
+        "columns": [{"key": "gene", "label": "Gene", "type": "link"}],
+        "hits": {hit.id: {"gene": {"text": hit.id.upper(), "url": "/g/"}} for hit in hits},
+    }
+
+
 def links_only(hits, database):
     """A number column without valid numbers, and HSP links."""
     return {
