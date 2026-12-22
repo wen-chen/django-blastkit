@@ -12,6 +12,7 @@ from blastkit.makedb import MakeDbError, build_database, settings_entry
 
 
 class Command(BaseCommand):
+    cli_name: str | None = None  # set when run as ``django-blastkit makedb``
     requires_system_checks = []  # also runs without a configured site (django-blastkit makedb)
     help = (
         "Build a BLAST database from a FASTA file (plain or .gz). The sequence type and "
@@ -66,10 +67,11 @@ class Command(BaseCommand):
                 )
             )
         if report.empty or report.invalid:
+            checkdb = "django-blastkit checkdb" if self.cli_name else "manage.py blastkit_checkdb"
             write(
                 self.style.WARNING(
                     "Some sequences are empty or contain invalid characters; run "
-                    f"'manage.py blastkit_checkdb {fasta}' for details."
+                    f"'{checkdb} {fasta}' for details."
                 )
             )
         write("")

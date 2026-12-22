@@ -25,9 +25,9 @@ blastdb/transcripts` detects the sequence type, uses `-parse_seqids` when the ID
 and prints the settings entry for step 3 (add `--blast-bin DIR` if BLAST+ is not on your
 `PATH`; `python manage.py blastkit_makedb` does the same inside a project).
 
-Not sure whether your FASTA file is clean? Run
-`python manage.py blastkit_checkdb transcripts.fa` after step 3; it reports duplicate IDs,
-invalid characters and other problems, and suggests a `makeblastdb` command.
+Not sure whether your FASTA file is clean? Run `django-blastkit checkdb transcripts.fa`
+(or `python manage.py blastkit_checkdb transcripts.fa` after step 3); it reports duplicate
+IDs, invalid characters and other problems, and suggests a `makeblastdb` command.
 
 ## 3. Configure
 

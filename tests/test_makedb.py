@@ -229,7 +229,12 @@ class TestWithBlast:
     def test_command_warns_about_invalid_characters(self, tmp_path, capsys):
         fasta = write(tmp_path / "bad.fa", NUC + ">tx3\nACGT!!ACGTACGTACGTACGT\n")
         call_command("blastkit_makedb", str(fasta))
-        assert "blastkit_checkdb" in capsys.readouterr().out
+        assert "'manage.py blastkit_checkdb " in capsys.readouterr().out
+        # Without a Django project the hint names the django-blastkit command
+        assert cli.main(["makedb", str(fasta), "--force"]) == 0
+        assert f"'django-blastkit checkdb {fasta}'" in capsys.readouterr().out
+        assert cli.main(["checkdb", str(fasta)]) == 0
+        assert "invalid" in capsys.readouterr().out.lower()
 
     def test_cli_makedb(self, tmp_path, capsys):
         fasta = write(tmp_path / "tx.fa", NUC)
@@ -256,7 +261,8 @@ def test_command_errors(tmp_path, monkeypatch):
 
 def test_cli_help_and_version(capsys, monkeypatch):
     assert cli.main([]) == 2
-    assert "makedb" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "makedb" in out and "checkdb" in out
     monkeypatch.setattr(runner, "blast_version", lambda *a, **k: None)
     assert cli.main(["version"]) == 0
     out = capsys.readouterr().out

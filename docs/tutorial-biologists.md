@@ -71,13 +71,15 @@ only full sequence downloads are slower for very large databases. At the end it 
 the lines to add to your settings in step 5.
 
 To see every problem in a FASTA file (duplicate IDs, invalid characters, empty
-sequences), check it first (this works after step 5):
+sequences), check it:
 
 ```bash
-uv run python manage.py blastkit_checkdb data/transcripts.fa
+uv run django-blastkit --blast-bin ~/programs/ncbi-blast-2.17.0+/bin \
+    checkdb data/transcripts.fa
 ```
 
-You can also run `makeblastdb` yourself; `blastkit_checkdb` prints a suitable command.
+You can also run `makeblastdb` yourself; `checkdb` prints a suitable command. Given a
+database path (`blastdb/transcripts`), `checkdb` checks that the database can be opened.
 
 Optionally, save one or two example query sequences in `data/example.fa`; they will be
 offered on the search page with a "Use example" button.
