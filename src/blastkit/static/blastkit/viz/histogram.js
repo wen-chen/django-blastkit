@@ -10,6 +10,7 @@ export const MIN_WIDTH = 320;
 const LEFT = 46;
 const RIGHT = 18;
 const TOP = 10;
+const MARKER_SPACE = 14; // room above the bars for the marker label (drawn at y = 12)
 const BOTTOM = 42;
 const CHAR_WIDTH = 6.5; // px per character of an 11 px axis label, roughly
 
@@ -40,7 +41,7 @@ export function histogramLayout(bins, width, { edges = null, marker = null } = {
   const max = Math.max(1, ...bins.map(binTotal));
   const yTicks = ticks(0, max, 4, { integer: true });
   const top = Math.max(max, yTicks.at(-1));
-  const y = linearScale([0, top], [y0, TOP]);
+  const y = linearScale([0, top], [y0, marker ? TOP + MARKER_SPACE : TOP]);
   const gap = band > 6 ? 1 : 0;
   const bars = bins.map((bin, i) => {
     const x = x0 + i * band + gap;
