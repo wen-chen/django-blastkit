@@ -209,6 +209,14 @@ def clean_value(kind: str, value: Any) -> Any:
         return value if math.isfinite(value) else None
     if kind == "link":
         return clean_link(value)
+    if isinstance(value, dict):
+        # A link for a text column: another database declared the key first as text
+        link = clean_link(value)
+        value = link["text"] if link else None
+    elif isinstance(value, (list, tuple, set)):
+        value = None
+    if value is None:
+        return None
     text = str(value)
     return text[:MAX_TEXT] if text else None
 

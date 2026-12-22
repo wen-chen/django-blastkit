@@ -7,6 +7,13 @@ release may contain incompatible changes; they are listed under "Upgrade notes".
 
 ## [Unreleased]
 
+### Fixed
+
+- Search in several databases whose `hit_annotator`s use the same column key with
+  different types: a link given for a column another database declared as text was shown
+  as `{'text': ..., 'url': ...}` on the page and in the full table. It now shows the
+  link's text (the first database's column type still wins).
+
 ## [0.3.0] - 2026-12-14
 
 ### Added

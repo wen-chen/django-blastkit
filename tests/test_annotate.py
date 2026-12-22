@@ -310,6 +310,24 @@ def test_several_databases(client, use_annotator):
     assert all(line.split("\t")[-3] == line.split("\t")[2].upper() for line in lines[1:])
 
 
+@pytest.mark.blast
+def test_same_key_other_type(client, use_annotator):
+    """The first database's column type wins; a link in a text column shows its text."""
+    use_annotator(
+        backend="inline", nucl="tests.annotators.genes", dup="tests.annotators.gene_links"
+    )
+    client.post("/blast/", multi_form_data())
+    job = Job.objects.get()
+    assert job.status == Job.Status.DONE, job.error_detail
+    data = report_data(job)
+    assert data["columns"][0] == {"key": "gene", "label": "Gene", "type": "text"}
+    dup_hits = [hit for q in data["queries"] for hit in q["hits"] if hit["db"] == "dup"]
+    assert dup_hits and all(hit["extra"]["gene"] == hit["id"].upper() for hit in dup_hits)
+    response = client.get(f"/blast/job/{job.pk}/download/tsv-full/")
+    text = b"".join(response.streaming_content).decode()
+    assert "{" not in text
+
+
 # -- the cleanup command and the system check ------------------------------------------
 
 
@@ -431,6 +449,12 @@ def test_get_annotator():
         ("text", "", None),
         ("text", "x" * 600, "x" * annotate.MAX_TEXT),
         ("text", None, None),
+        # a link value in a text column (the key was declared as text by another database)
+        ("text", {"text": "oip5-as1", "url": "https://x.org/g"}, "oip5-as1"),
+        ("text", {"url": "https://x.org/g"}, "https://x.org/g"),
+        ("text", {"text": "x", "url": "javascript:alert(1)"}, None),
+        ("text", {"other": 1}, None),
+        ("text", ["a", "b"], None),
         ("link", "https://x.org", None),
         ("link", {"url": "https://x.org"}, {"text": "https://x.org", "url": "https://x.org"}),
         ("link", {"url": " /a ", "text": 5}, {"text": "5", "url": "/a"}),
