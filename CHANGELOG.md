@@ -7,6 +7,8 @@ release may contain incompatible changes; they are listed under "Upgrade notes".
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-21
+
 ### Added
 
 - `django-blastkit checkdb FILE`: check a FASTA file or a BLAST database without a Django
@@ -21,6 +23,8 @@ release may contain incompatible changes; they are listed under "Upgrade notes".
 - `django-blastkit makedb` pointed to `manage.py blastkit_checkdb` for details about
   invalid characters, which needs a Django project; it now points to
   `django-blastkit checkdb`.
+- Length distribution: the "Query: N bp" label at the query length overlapped the
+  tallest bars; the bars now leave room for it.
 
 ## [0.3.0] - 2026-12-14
 
@@ -236,7 +240,8 @@ First release.
 - `blastkit_cleanup` and `blastkit_checkdb` commands; Django admin for jobs.
 - System checks for BLAST+, database files and settings.
 
-[Unreleased]: https://github.com/wen-chen/django-blastkit/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/wen-chen/django-blastkit/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/wen-chen/django-blastkit/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/wen-chen/django-blastkit/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/wen-chen/django-blastkit/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/wen-chen/django-blastkit/releases/tag/v0.1.0

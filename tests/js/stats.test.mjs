@@ -106,6 +106,10 @@ test("histogramLayout: bars, stacking, ticks, marker", () => {
   assert.ok(Math.abs(s1.y - (s2.y + s2.height)) < 1e-9); // stacked without gaps
   assert.ok(layout.bars[2].segments[0].y < s2.y); // taller bar
   assert.ok(Math.abs(layout.marker.x - (layout.x0 + layout.x1) / 2) < 1e-9);
+  // the tallest bar stays below the marker label (baseline at y = 12)
+  assert.ok(Math.min(...layout.bars.flatMap((b) => b.segments.map((s) => s.y))) >= 24);
+  const plain = histogramLayout(bins, 600, { edges: ["0", "10", "20", "30"] });
+  assert.ok(plain.bars[2].segments[0].y < layout.bars[2].segments[0].y); // no marker: full height
   assert.equal(layout.xTicks[0].label, "0");
   assert.equal(layout.yTicks[0].value, 0);
   assert.ok(layout.yTicks.at(-1).value >= 4);
