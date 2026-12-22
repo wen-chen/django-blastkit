@@ -96,5 +96,10 @@ Options: `--out PATH` (default: next to the FASTA file), `--type nucleotide|prot
 `--no-parse-seqids`, `--force` (replace an existing database). In a Django project,
 `python manage.py blastkit_makedb` does the same.
 
+`django-blastkit checkdb transcripts.fa` lists the problems in a FASTA file (duplicate
+IDs, invalid characters, empty sequences) and suggests a `makeblastdb` command; given a
+database path, it checks that the database can be opened. In a Django project,
+`python manage.py blastkit_checkdb` does the same.
+
 `django-blastkit version` shows the versions of django-blastkit, Django, Python and
 the BLAST+ it finds.

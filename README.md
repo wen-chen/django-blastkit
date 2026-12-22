@@ -35,7 +35,7 @@ django-blastkit is for two kinds of users:
 **Without a Django project**
 
 - `django-blastkit serve FOLDER` serves a folder of BLAST databases or FASTA files with one command
-- `django-blastkit makedb` builds a BLAST database from a FASTA file, choosing the options for you
+- `django-blastkit makedb` builds a BLAST database from a FASTA file, choosing the options for you; `django-blastkit checkdb` lists the problems in a FASTA file
 
 **For site developers**
 

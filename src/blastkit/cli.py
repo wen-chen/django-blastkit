@@ -2,6 +2,7 @@
 
     django-blastkit serve ./dbs/                run a BLAST server for a folder of databases
     django-blastkit makedb transcripts.fa       build a BLAST database
+    django-blastkit checkdb transcripts.fa      check a FASTA file or a BLAST database
     django-blastkit version                     show the versions
 
 Each subcommand configures a minimal Django environment in this process.
@@ -42,6 +43,7 @@ def _run_command(name: str, subcommand: str, rest: list[str]) -> int:
     from django.core.management import load_command_class
 
     command = load_command_class("blastkit", name)
+    command.cli_name = f"django-blastkit {subcommand}"  # for hints that name a command
     try:
         command.run_from_argv(["django-blastkit", subcommand, *rest])
     except SystemExit as exc:
@@ -52,6 +54,12 @@ def _run_command(name: str, subcommand: str, rest: list[str]) -> int:
 def _makedb(args: argparse.Namespace, rest: list[str]) -> int:
     configure(args.blast_bin)
     return _run_command("blastkit_makedb", "makedb", rest)
+
+
+def _checkdb(args: argparse.Namespace, rest: list[str]) -> int:
+    configure(args.blast_bin)
+    # The system checks need BLASTKIT["DATABASES"], which a command-line run does not have
+    return _run_command("blastkit_checkdb", "checkdb", ["--skip-checks", *rest])
 
 
 def _version(args: argparse.Namespace, rest: list[str]) -> int:
@@ -81,6 +89,7 @@ def _serve(args: argparse.Namespace, rest: list[str]) -> int:
 COMMANDS = {
     "serve": (_serve, "Run a BLAST server for the databases in a folder."),
     "makedb": (_makedb, "Build a BLAST database from a FASTA file."),
+    "checkdb": (_checkdb, "Check a FASTA file or a BLAST database."),
     "version": (_version, "Show the versions of django-blastkit, Django, Python and BLAST+."),
 }
 
